@@ -1,0 +1,15 @@
+{
+  "name": "render-doctor",
+  "owner": { "name": "Mohammad AlJamil" },
+  "metadata": {
+    "description": "React performance fixing based on real runtime measurement (measure → diagnose → fix → prove)."
+  },
+  "plugins": [
+    {
+      "name": "render-doctor",
+      "source": "./",
+      "version": "1.5.0",
+      "description": "Measure → diagnose → fix → prove for React performance, based on real runtime scanning, plus a skill for writing fast React code."
+    }
+  ]
+}

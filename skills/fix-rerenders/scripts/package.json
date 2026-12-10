@@ -1,0 +1,19 @@
+{
+  "name": "fix-rerenders-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Runtime measurement engine for the fix-rerenders agent skill",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build-collector.mjs",
+    "selftest": "node selftest.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.50.0",
+    "source-map-js": "^1.2.0"
+  },
+  "devDependencies": {
+    "bippy": "^0.7.3",
+    "esbuild": "^0.25.0"
+  }
+}

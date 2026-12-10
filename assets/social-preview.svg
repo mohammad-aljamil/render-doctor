@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>Render Doctor: measured, proven React performance fixes for coding agents</title>
+  <defs>
+    <linearGradient id="s-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16213A"/>
+      <stop offset="1" stop-color="#080C17"/>
+    </linearGradient>
+    <radialGradient id="s-halo" cx="0.24" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="s-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <style>
+    .sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  </style>
+  <rect width="1280" height="640" fill="url(#s-bg)"/>
+  <rect width="1280" height="640" fill="url(#s-grid)"/>
+  <rect width="1280" height="640" fill="url(#s-halo)"/>
+
+  <image href="logo.svg" xlink:href="logo.svg" x="96" y="176" width="288" height="288"/>
+
+  <text x="448" y="282" class="sans" font-size="84" font-weight="800" fill="#F8FAFC" letter-spacing="-1.5">Render Doctor</text>
+  <text x="450" y="340" class="sans" font-size="30" fill="#94A3B8">Measured, proven React performance fixes</text>
+  <text x="450" y="380" class="sans" font-size="30" fill="#94A3B8">for coding agents.</text>
+
+  <g class="sans" font-size="20" font-weight="600" text-anchor="middle">
+    <rect x="450" y="424" width="128" height="44" rx="22" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.5"/>
+    <text x="514" y="453" fill="#BAE6FD">Measure</text>
+    <text x="600" y="453" fill="#475569">→</text>
+    <rect x="622" y="424" width="138" height="44" rx="22" fill="#22D3EE" fill-opacity="0.12" stroke="#22D3EE" stroke-opacity="0.5"/>
+    <text x="691" y="453" fill="#A5F3FC">Diagnose</text>
+    <text x="782" y="453" fill="#475569">→</text>
+    <rect x="804" y="424" width="80" height="44" rx="22" fill="#2DD4BF" fill-opacity="0.12" stroke="#2DD4BF" stroke-opacity="0.5"/>
+    <text x="844" y="453" fill="#99F6E4">Fix</text>
+    <text x="906" y="453" fill="#475569">→</text>
+    <rect x="928" y="424" width="104" height="44" rx="22" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.6"/>
+    <text x="980" y="453" fill="#A7F3D0">Prove</text>
+  </g>
+</svg>

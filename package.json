@@ -1,0 +1,23 @@
+{
+  "name": "render-doctor",
+  "version": "1.5.0",
+  "private": true,
+  "description": "Real-runtime React performance fixing for coding agents: measure, diagnose, fix, prove.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "npm install --prefix skills/fix-rerenders/scripts && npm install --prefix examples/demo-app",
+    "test": "node --test tests/*.test.mjs",
+    "build": "npm run build --prefix skills/fix-rerenders/scripts",
+    "build:agents-md": "node tools/build-agents-md.mjs",
+    "check:agents-md": "node tools/build-agents-md.mjs --check",
+    "build:assets": "node tools/render-assets.mjs",
+    "demo": "npm run dev --prefix examples/demo-app",
+    "demo:react18": "npm run dev --prefix examples/demo-app-react18",
+    "selftest": "node skills/fix-rerenders/scripts/selftest.mjs",
+    "selftest:react18": "node skills/fix-rerenders/scripts/selftest.mjs --url http://localhost:5174",
+    "validate": "claude plugin validate . --strict",
+    "evals": "claude plugin eval . --tag trigger --tag negative --tag discipline --trust-plugin --no-publish"
+  }
+}

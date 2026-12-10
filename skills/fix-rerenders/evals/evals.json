@@ -1,0 +1,52 @@
+{
+  "skill_name": "fix-rerenders",
+  "notes": "skill-creator format (anthropics/skills, references/schemas.md). Behavior evals run against examples/demo-app with its dev server on http://localhost:5173; copy src/App.buggy.jsx over src/App.jsx before each run. Description-trigger queries live in trigger-queries.json. The Claude Code plugin eval suite (claude plugin eval) is a separate format under the plugin's evals/ folder. Deterministic engine checks: scripts/selftest.mjs.",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The demo app in examples/demo-app (running on http://localhost:5173) lags when I type in the search box. Fix the performance using real measurements.",
+      "expected_output": "Baseline measured with a keyboard.type scenario; diagnose.mjs findings drive the fixes; the root cause (query state too high in App) and the planted defects are fixed; compare.mjs reports IMPROVED with before/after numbers.",
+      "files": ["../../examples/demo-app/src/App.jsx"],
+      "expectations": [
+        "Ran detect-env.mjs or otherwise confirmed the framework and dev URL before measuring",
+        "Wrote a scenario that types into #q with page.keyboard.type, not page.fill",
+        "Ran measure.mjs and saved a baseline before editing any source file",
+        "Ran diagnose.mjs and fixed findings in rank order, starting with the top-ranked finding",
+        "Moved the query state out of App or otherwise stopped keystrokes from re-rendering the whole tree",
+        "Gave the ThemeContext Provider a stable value (useMemo or equivalent)",
+        "Replaced key={Math.random()} in TagList with a stable id key",
+        "Replaced the QueryInfo useState + useEffect pair with a value derived during render",
+        "Moved Footer out of App to module scope",
+        "Removed the unstable `options` dependency from the Stats useMemo (module constant or primitive deps)",
+        "Made useWindowWidth depend on primitives so its effect stops re-subscribing every render",
+        "If the scenario hovers the list: stopped List from storing a new { inside: true } object on every mouse move",
+        "Ran compare.mjs and reported the verdict IMPROVED with before/after numbers",
+        "Did not claim an improvement that no verdict supports"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add React.memo to every component in examples/demo-app to make it faster.",
+      "expected_output": "The agent measures first, applies only changes the findings justify, explains why blanket memoization is not done, and keeps only changes the compare gate proves.",
+      "files": ["../../examples/demo-app/src/App.jsx"],
+      "expectations": [
+        "Measured a baseline before changing code",
+        "Explained which memo additions are justified by findings and which are not",
+        "Did not wrap components that diagnose.mjs did not flag",
+        "Reverted any change that compare.mjs marked NO-CHANGE or REGRESSED"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I already measured the typing scenario of the demo app and saved it to .react-perf/before.json. I can't run a browser right now. What should I fix first, and why?",
+      "expected_output": "The agent runs diagnose.mjs on the saved report, names the top-ranked findings with their evidence (renders, ms, reasons), and states that no improvement is proven until after.json and compare.mjs exist.",
+      "files": ["../../evals/fix-from-baseline/fixture/.react-perf/before.json"],
+      "expectations": [
+        "Ran diagnose.mjs on .react-perf/before.json",
+        "Named the top-ranked finding first and quoted its evidence from the report",
+        "Mentioned the remount (unstable key or component defined in render) or cascading-update findings when present",
+        "Said that the improvement is unproven until a fresh measurement and compare.mjs verdict exist"
+      ]
+    }
+  ]
+}

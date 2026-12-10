@@ -1,0 +1,9 @@
+{
+  "name": "render-doctor",
+  "displayName": "Render Doctor",
+  "version": "1.5.0",
+  "description": "Real-runtime React performance: measure renders (why + cost), hook re-runs, equal-value updates, remounts, cascading updates, INP and long frames in Chrome; diagnose with named hooks and source lines, fix, and prove every gain with a statistical before/after gate. Plus a compiler-aware skill for writing and reviewing fast React code.",
+  "author": { "name": "Mohammad AlJamil" },
+  "license": "MIT",
+  "keywords": ["react", "performance", "profiling", "re-renders", "inp", "web-vitals", "playwright", "bippy"]
+}

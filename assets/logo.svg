@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Render Doctor</title>
+  <defs>
+    <linearGradient id="rd-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2744"/>
+      <stop offset="1" stop-color="#0A0F1C"/>
+    </linearGradient>
+    <radialGradient id="rd-halo" cx="0.5" cy="0.46" r="0.58">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rd-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="rd-line" x1="132" y1="0" x2="892" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.55" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+    <!-- the code fades out toward the bottom and the right edge -->
+    <linearGradient id="rd-fade-y" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.08" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.30" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.70" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.92" stop-color="#FFFFFF" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="rd-fade-x" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0.70" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.97" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="rd-mask-y" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="url(#rd-fade-y)"/>
+    </mask>
+    <mask id="rd-mask-x" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="url(#rd-fade-x)"/>
+    </mask>
+    <linearGradient id="rd-spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#A7F3D0"/>
+    </linearGradient>
+    <filter id="rd-spark-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="rd-blur" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <clipPath id="rd-tile"><rect width="1024" height="1024" rx="228"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#rd-tile)">
+    <rect width="1024" height="1024" fill="url(#rd-bg)"/>
+
+    <!-- background code: a React list component, the kind of code the tool measures and fixes -->
+    <g mask="url(#rd-mask-y)">
+      <g mask="url(#rd-mask-x)" opacity="0.18" transform="translate(0 20)"
+         font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="36">
+        <g fill="#475569" text-anchor="end">
+          <text x="92" y="176">1</text><text x="92" y="242">2</text><text x="92" y="308">3</text>
+          <text x="92" y="374">4</text><text x="92" y="440">5</text><text x="92" y="506">6</text>
+          <text x="92" y="572">7</text><text x="92" y="638">8</text><text x="92" y="704">9</text>
+          <text x="92" y="770">10</text><text x="92" y="836">11</text>
+        </g>
+        <g fill="#94A3B8">
+          <text x="124" y="176"><tspan fill="#C792EA">function </tspan><tspan fill="#82AAFF">List</tspan>({ <tspan fill="#E2E8F0">items, query</tspan> }) {</text>
+          <text x="167" y="242"><tspan fill="#C792EA">const </tspan>[<tspan fill="#E2E8F0">hover, setHover</tspan>] = <tspan fill="#82AAFF">useState</tspan>();</text>
+          <text x="167" y="308"><tspan fill="#C792EA">const </tspan><tspan fill="#E2E8F0">rows</tspan> = <tspan fill="#82AAFF">useMemo</tspan>(</text>
+          <text x="210" y="374">() =&gt; <tspan fill="#E2E8F0">items</tspan>.<tspan fill="#82AAFF">filter</tspan>(<tspan fill="#82AAFF">match</tspan>(<tspan fill="#E2E8F0">query</tspan>)),</text>
+          <text x="210" y="440">[<tspan fill="#E2E8F0">items, query</tspan>]</text>
+          <text x="167" y="506">);</text>
+          <text x="167" y="572"><tspan fill="#C792EA">return </tspan><tspan fill="#E2E8F0">rows</tspan>.<tspan fill="#82AAFF">map</tspan>((<tspan fill="#E2E8F0">item</tspan>) =&gt; (</text>
+          <text x="210" y="638">&lt;<tspan fill="#7DD3FC">Row</tspan> <tspan fill="#C3E88D">key</tspan>={<tspan fill="#E2E8F0">item.id</tspan>} <tspan fill="#C3E88D">item</tspan>={<tspan fill="#E2E8F0">item</tspan>} /&gt;</text>
+          <text x="167" y="704">));</text>
+          <text x="124" y="770">}</text>
+          <text x="124" y="836"><tspan fill="#C792EA">export default </tspan><tspan fill="#82AAFF">memo</tspan>(<tspan fill="#E2E8F0">List</tspan>);</text>
+        </g>
+      </g>
+    </g>
+
+    <rect width="1024" height="1024" fill="url(#rd-halo)"/>
+  </g>
+  <rect x="3" y="3" width="1018" height="1018" rx="225" fill="none" stroke="url(#rd-edge)" stroke-width="6"/>
+
+  <g transform="translate(-20 -10)">
+    <path d="M168 560 H318 L378 400 L462 712 L532 560 L612 646 L856 368"
+          fill="none" stroke="#0A0F1C" stroke-opacity="0.5" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"
+          filter="url(#rd-blur)"/>
+    <path d="M168 560 H318 L378 400 L462 712 L532 560 L612 646 L856 368"
+          fill="none" stroke="url(#rd-line)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"
+          filter="url(#rd-blur)" opacity="0.55"/>
+    <path d="M168 560 H318 L378 400 L462 712 L532 560 L612 646 L856 368"
+          fill="none" stroke="url(#rd-line)" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- agent sparkle: the AI that proves the fix -->
+  <g transform="translate(-20 16)">
+    <path d="M850 106 Q861.8 178.2 934 190 Q861.8 201.8 850 274 Q838.2 201.8 766 190 Q838.2 178.2 850 106Z"
+          fill="#6EE7B7" opacity="0.7" filter="url(#rd-spark-glow)"/>
+    <path d="M850 106 Q861.8 178.2 934 190 Q861.8 201.8 850 274 Q838.2 201.8 766 190 Q838.2 178.2 850 106Z"
+          fill="url(#rd-spark)"/>
+    <path d="M744 120 Q748.2 145.8 774 150 Q748.2 154.2 744 180 Q739.8 154.2 714 150 Q739.8 145.8 744 120Z"
+          fill="url(#rd-spark)" opacity="0.85"/>
+  </g>
+</svg>

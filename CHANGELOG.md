@@ -1,0 +1,378 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- **Brand assets.** A new logo (`assets/logo.svg`) replaces the plugin icon that used the React
+  logo; `.claude-plugin/icon.png` is rendered from it. Also a README result card
+  (`assets/results.svg`) and a GitHub social preview (`assets/social-preview.png`).
+  `npm run build:assets` re-renders the PNGs.
+- **README.** Centered header with logo, badges and navigation, a Highlights section and a Quick
+  start; secondary install notes are collapsed.
+
+### Changed
+- **Renamed.** The plugin is `render-doctor` (was `react-perf-agent`), the fixing skill `fix-rerenders`
+  (was `react-perf-fix`), the authoring skill `write-fast-react` (was `writing-performant-react`) and
+  the subagent `render-profiler` (was `react-perf-profiler`): `/render-doctor:fix-rerenders` instead
+  of `/react-perf-agent:react-perf-fix`. The session folder `.react-perf/` and the report format are
+  unchanged; reports written under the old name are still accepted. Reinstall the plugin under the
+  new name (`claude plugin install render-doctor@render-doctor`). Entries below use the names of
+  their time.
+
+## [1.5.0] — 2026-12-10
+
+### Added
+- **CPU profile of the slow step** (`measure.mjs --profile`, `lib/cpu-profile.mjs`): one extra run
+  after the measured ones (never part of a metric) records a Chrome CPU profile per step. For each
+  step: CPU time by category (your code, React, libraries, browser work, GC), the heaviest functions
+  by self time with their original file:line, built-ins filed under the function that called them,
+  library time traced back to the function of yours that called it (`← via`), your functions by
+  total time, and time per library package. The collector's own time is left out and reported.
+  `measure.mjs` prints the profile of the heaviest step (and suggests `--profile` when INP or long
+  frames reach 200 ms without it); `diagnose.mjs` prints the profile of the slowest interaction's
+  step under its `SLOWEST INTERACTION` line (`--step` picks another) and writes it to
+  `findings.json` as `cpuProfile`. Written to `report.json` as `cpuProfile`.
+- **Per-run render score** (`metrics.renderScore`, `metrics.avoidableRenders`): the score of every
+  run on its own. `measure.mjs` warns when it moves 5 points or more between runs of the same code;
+  the render report shows `per run 61–67` next to the score; `compare.mjs` says whether a score
+  difference is beyond that spread (`renderScore.change`: better, worse or noise).
+- Selftest: 31 checks (the CPU profile names Stats at `src/App.jsx`, React and library paths are
+  classified, identical code judged with `--allow-mismatch` is NO-CHANGE), passing on React 19 and
+  React 18. Unit tests: 305.
+
+### Changed
+- **Identical code gives the same verdict every time** (`compare.mjs`). When only browser timings
+  (INP, long frames) moved, within 50% beyond the machine drift, the verdict is NO-CHANGE with the
+  F8–F10 guidance instead of INCONCLUSIVE: more runs could never make them carry a verdict, so
+  "measure more" never settled. A move of 50% or more is still INCONCLUSIVE, with a warning that it
+  is likely real. A win next to a visible loss is still INCONCLUSIVE.
+- Secondary metrics (totals, heap) never show `better?`/`worse?`: a move without significance is
+  `same`, since they cannot change the verdict. `heapMB` needs 10% and 1 MB to be marked at all.
+
+### Fixed
+- The selftest measures 4 runs per side (was 3), the documented minimum. With 3, the rank test
+  cannot go below p = 0.1, so on React 18, where one run sometimes renders once more (a hover), the
+  buggy → fixed comparison (renders 11072 → 28) came out INCONCLUSIVE instead of IMPROVED.
+- `compare.mjs` review fixes: a browser timing that moved 50%+ without reaching significance (three
+  runs a side never do) is INCONCLUSIVE with a warning, not NO-CHANGE; a timing regression next to a
+  timing win is worded as a regression. Per-run scores that are not numbers are left out.
+- `--profile` review fixes: a profile without CPU samples is dropped with a warning instead of
+  printing "0 ms"; a failure while analyzing it costs the profile, never the report; the first
+  source-map error is quoted; an anonymous function is named by the function it was called from
+  most (`(anonymous, called from Stats)`), whatever the sample order.
+- Measured on a real app: identical code read INCONCLUSIVE and then NO-CHANGE, `heapMB` showed
+  `worse?` for a small move, and the render score went from 65 to 62 without any note that the
+  scenario itself varied. All three are addressed above (ADR-22).
+
+## [1.4.0] — 2026-12-10
+
+### Added
+- **Render report** (`diagnose.mjs`, `lib/render-report.mjs`): the output now starts with how many
+  times components rendered and why. A 0–100 render score (the share of renders that were needed;
+  75+ good, 50–74 needs work, below 50 critical), every render under exactly one cause (avoidable:
+  `parent`, `unstable-props`, `unstable-context`, `equal-state`, `remount`; needed: `state`, `props`,
+  `context`, `children`, `mount`), the counts per step, the components that scheduled the renders
+  with the state that changed, and the components that re-rendered for nothing with the exact props,
+  context or state and the line to edit. Written to `findings.json` as `renderReport`;
+  `measure.mjs` prints the score, `compare.mjs` prints it before → after (`renderScore`, not judged).
+  The collector records the cause and render time of every render per step (`byStep`), and the
+  commits each component scheduled per step (`triggerByStep`).
+- **`diagnose.mjs --step <name>`**: the render report and the findings of one scenario step. The
+  collector records every counter per step (unstable props and contexts, hook re-runs, list size,
+  render-time maximum, cascades), so no finding of another step appears.
+- **Frozen API responses** (`measure.mjs --record-har <file>` / `--har <file>`, `lib/har.mjs`): the
+  last warm-up run records every fetch/XHR response and the measured runs replay them, so backend
+  latency and changing data no longer add noise. Code (documents, scripts, stylesheets) is never
+  replayed. Requests that did not match are counted and reported; failed, aborted, never-ending or
+  cut-off responses are left out of the recording and named; service workers are blocked while a
+  HAR is used. `compare.mjs` refuses to compare a replayed run with a live one, or runs that
+  replayed different data, and warns when requests went live or their number changed.
+- **`measure.mjs --expect-diff <before.json>`**: stops after the warm-up run (`SAME CODE`, exit 1,
+  nothing measured or written) when the page still runs the code of that report, instead of
+  spending the measured runs and learning it from `compare.mjs`.
+- **`measure.mjs --app-dir <dir>`**, and detection of the app folder when running from a monorepo
+  root (from the located components, or the one folder below that has the served `src/` file): the
+  `src/` lookup for unsited components works from the root too.
+- Selftest: 28 checks (render report on the buggy and fixed demo, `--step`, `--expect-diff`), passing
+  on React 19 and React 18. Unit tests: 283.
+
+### Changed
+- **The gate no longer lets timing drift decide** (`compare.mjs`, `lib/drift.mjs`). Timings need a 10 %
+  change (`--min-timing-effect`; counts keep 5 %) beyond the drift between the two measurements, now
+  also read from the components that rendered exactly as often on both sides (`controlDrift`). INP
+  and long-frame time confirm a verdict but give INCONCLUSIVE alone, unless `--trust-timings`. The
+  verdict names its `evidence` (render count, React render time, browser timings). On every
+  identical-code pair available (272 on the demo, 18 on two real apps) the verdict is NO-CHANGE or
+  INCONCLUSIVE; before, 13 % were IMPROVED and 18 % REGRESSED on the demo.
+- **The scenario starts when the page is ready** (`measure.mjs`): after the load, React must have
+  committed and then been quiet for 500 ms. On a Next.js app a scenario without a hydration wait
+  measured INP 920 ms and 18,250 renders in its first step; now 232 ms and 9,987, the hydration
+  being in `load`.
+- The render report names the components behind every cause in its summary.
+- **A root cause must have wasted something** (`diagnose.mjs`): the commits a component scheduled must
+  contain at least 10 avoidable renders per run, and its `impactMs` is the render time of those
+  renders, not of the whole commits. Correct code (a search input that re-renders its results, the
+  fixed demo's hover state) was reported as a root cause before.
+- **Found by an agent that followed the skill on a real app** (shadcn-admin; it proved a 22 % render
+  cut and reported twenty frictions):
+  - a store reader (`useSyncExternalStore`, a router's `useLocation`) is a root cause only for what it
+    and the components below it wasted; before, each reader was charged with its share of the commits
+    all readers schedule together (a progress bar with one child: 126 ms; its fix removed 118 renders
+    of 19,552);
+  - library paths from pnpm dependency source maps (`../../.pnpm/…`) became `..node_modules/…`, which
+    nothing recognized: components subscribing inside a library were ranked as app code;
+  - renders where only `children` changed are compared by value when small, and otherwise listed as
+    `unknown` and left out of the score (70 % of that app's renders were counted as needed);
+  - the slowest interaction is printed whatever `--top` is, and is the interaction whose handlers ran,
+    not a click that only waited for the next keystroke (it was reported as a layout problem, F9); duplicate findings of one component are
+    printed once; hooks inside custom hooks are named by the call (`useLocation()`), not `value`;
+  - the code fingerprint ignores the hot-update stamps a dev server writes into module bodies: an
+    edit that was reverted counted as different code;
+  - `compare.mjs` says what would have counted when the verdict is NO-CHANGE;
+  - SKILL.md: what to do when renders dropped and the interaction is still slow, formatting before
+    measuring, keeping the first baseline, the metric names for the report.
+- `writing-performant-react`, rule 10: windowing is required for long lists also when no library may
+  be added, with a fixed-row-height recipe; `content-visibility` alone no longer counts. In a trial
+  on one task, 0 of 3 agents windowed a 600-row list with the old text and 2 of 2 with the new one
+  (144–152 renders and 36–39 ms React time per run instead of about 1,040 and 215–232 ms).
+
+### Fixed
+- Next.js: elements created by Server Components are located through the source map next to the
+  server chunk (`page.tsx:15` instead of a `.next` bundle position) and name their owner; Turbopack's
+  runtime is never a creation site; React's scheduler is not reported as a long non-React script; a
+  component created by a React-Compiler-compiled owner that re-renders for unstable props is an F1
+  finding (the cause was recorded and not reported).
+- A component that updates itself without a state-hook change (`useDeferredValue`, a Suspense retry,
+  `forceUpdate`) was reported as a wasted parent render (F4). It is now the reason `self`.
+- `report.steps` listed only the steps of the first run; a step idle in that run was missing.
+- A step label naming an `Object.prototype` member (`constructor`) corrupted the per-step counters.
+- More than 5000 commits in a run were dropped without a warning.
+- A value that throws when compared ended the traversal of the commit.
+
+## [1.3.1] — 2026-12-10
+
+### Fixed
+- **`probe.mjs`**: waits for `networkidle` (or `--wait-selector`) and polls until visible controls
+  appear before snapshotting, and prints a warning when 2 or fewer controls are found so slow SPAs
+  never silently look empty.
+- **`detect-env.mjs`**: monorepo roots print `Monorepo root (N React workspaces)` instead of
+  `React not found · framework unknown` / `Dev: … → ?`, and match responding ports to the listening
+  process's working directory (`lsof`/`ps`) so shared default ports (e.g. `:3000`) are never
+  stamped `(responding)` on every workspace.
+- **`diagnose.mjs`**: classifies files in shared monorepo packages (e.g. `packages/craftkit`,
+  `../../packages/...`, or outside `--app-dir`/`report.config.appDir`) as `scope: "shared-package"`,
+  ranked between target `app` and `third-party`, with a confirmation note before editing shared code.
+- **Unsited React 18 locations & hook warnings** (`measure.mjs`, `diagnose.mjs`, `collector/src.js`):
+  adds a bounded local `src/` unique declaration fallback (`via src lookup`) for unsited components
+  and their owners, walks up the full owner chain for `ownerHint`, locks unsited `?` hook analysis
+  to a single `fiber.type` so shared names (`Popper`, `ButtonBase`) never mix hooks, and
+  deduplicates `inspectErrors` to one entry per unnamed component.
+
+## [1.3.0] — 2026-12-10
+
+### Added
+- **Monorepo & server detection** (`detect-env.mjs`): discovers React workspaces from
+  `pnpm-workspace.yaml` and `package.json` `workspaces`, inherits ancestor lockfiles/hoisted deps,
+  detects bundlers from config files and dev scripts (`PORT=`, `.env*`, webpack/craco/rspack), and
+  probes common localhost ports to report responding local servers (`--no-probe` to skip).
+- **`probe.mjs`**: captures authenticated Playwright storage state (`--save-auth`) and lists
+  visible links (`--link-match`) and interactive controls (buttons, tabs, inputs) with duplicate
+  counts to speed up scenario authoring.
+- **`session.mjs`** (`start | end | status`): manages `.react-perf/ACTIVE` and writes a
+  self-ignoring `.react-perf/.gitignore` (`*`) so artifacts never pollute `git status`.
+- **`measure.mjs --dry-run`** and **step-attributed scenario errors**: validates selectors in one
+  fast unthrottled run and ties failures to the active `step()` label with selector hints.
+- **`diagnose.mjs --compact` and `--app-only`**: 1-line table mode and app-only stdout filter.
+- **Elapsed timing** in `measure.mjs` (stderr progress, stdout summary, and `report.timing`).
+
+### Changed
+- **Third-party classification & ranking** (`diagnose.mjs`): library-defined components (MUI,
+  Blueprint, Radix) and unsited framework internals (`Transition`, `TransitionGroup`, etc.) are
+  marked `thirdParty`, tagged `[third-party — not directly editable in app code]` on root causes,
+  and ranked after all actionable app findings. App findings no longer defer (`alsoFixedBy`) to
+  third-party root causes.
+- **Compact output**: shortens `node_modules/.pnpm/...` and `/@fs/.../node_modules/...` paths across
+  symbolication, `measure.mjs`, and `diagnose.mjs`; caps printed hooks per finding at 5; removes
+  repetitive per-finding action boilerplate; shows owner fallback hints for unsited React 18
+  components (`ownerHint`).
+- **SKILL.md & `scenarios.md`**: added explicit Auth step (`1b`), `probe.mjs`, `--dry-run`, and a
+  selector pitfalls section (`{ exact: true }`, `:visible`, dynamic sidebars).
+
+### Fixed
+- **Hook inspection** (`collector/src.js`, `measure.mjs`): lifts CPU throttling before `dump()`,
+  prioritizes highest-impact components, tracks the fiber that recorded the hook signal
+  (`c.hookFiber`), tries all live candidate fibers when components share an unsited `?` key
+  (e.g. outer/inner MUI `Popper` / `ButtonBase`), and avoids rejecting aliased single-hook wrappers.
+- **Stuck Stop hook** (`hooks/require-verdict.mjs`): clears `.react-perf/ACTIVE` automatically on
+  `stop_hook_active` and when stale (> 8 hours idle), never deleting through symlinks.
+- **Auto-gitignore** (`lib/gitignore.mjs`): writes `.react-perf/.gitignore` (`*`) automatically
+  whenever outputs land in `.react-perf/`.
+
+## [1.2.0] — 2026-12-10
+
+### Added
+- **Hook-level diagnosis** (collector, `measure.mjs`, `diagnose.mjs`):
+  - Every update walks the component's hook list and classifies effects, useMemo/useCallback, state
+    and store hooks by shape (React 17–19). It counts re-runs whose changed dependencies were all
+    equal by value, memos without a dependency array, and state/store changes to a new object with
+    equal content.
+  - F15 `unstable-hook-deps` (new kind `wasted-work`): a useMemo, useCallback or effect re-run only
+    because a dependency was recreated, with the dependency named and its kind (object, array,
+    function, element, date). Effects inside custom hooks point at the hook and its caller. An
+    expensive-render finding on the same component links to it.
+  - F16 `equal-value-update`: state or store set to an equal new object. It replaces state-too-high
+    as the root cause when it explains most of a component's state changes.
+  - Hook names after the measurement with bippy's `getFiberHooks` (React DevTools' hook inspection),
+    validated against the observed shapes; `measure.mjs` maps call sites through source maps and
+    reads the variable (`[pointer, setPointer]`) and the dependency text (`options`). State-too-high
+    evidence names its hooks the same way.
+- **Who scheduled each commit**: `root.memoizedUpdaters` charges each commit's renders and render time
+  to the components that scheduled it (`triggersPerRun`, `triggerRendersPerRun`, `triggerMsPerRun`).
+  Root causes use that cost.
+- **Unstable prop kinds** (`unstablePropKinds`), with kind-specific actions in F1.
+- **`writing-performant-react` skill**: 13 authoring rules ranked by impact, React-Compiler-aware,
+  each mapped to the finding that measures it; a review checklist; a lint step through
+  `static-check.mjs`; code for every rule in `references/rules.md`; 18 trigger queries and three
+  plugin eval cases (`trigger-write-component`, `trigger-review-react-diff`,
+  `discipline-authoring-memo-everything`). `AGENTS.md` now compiles both skills.
+- **React 18 end to end**: `examples/demo-app-react18/` serves the demo with React 18.3.1;
+  `npm run selftest:react18`; CI runs the selftest on React 19 and 18.
+- Demo bugs BUG-8 (useMemo defeated by an options object), BUG-9 (hover state stored as an equal
+  new object on every mouse move) and BUG-10 (custom hook effect re-subscribing every render), their
+  fixes in the reference solution, a hover step in the demo scenario, and five new selftest checks
+  (17 in total).
+- Tests: F15/F16 diagnosis, hook-call parsing, link rebasing, the list-cost rule, bundle positions, missing updater tracking and cost splitting (95 in total).
+
+### Changed
+- Values are compared by what they hold: functions by name, arity and source (the rule
+  why-did-you-render uses); elements by type, key and props; Dates by time; Maps and Sets by entries.
+- Large lists (F6) are judged by the list plus its rows per render of the list (≥ 1 ms), not by the
+  list body alone, which missed lists on React 18 where the body is cheap.
+- Pointer moves, hovers, wheel, touch and drag events count as user input for cascade detection.
+  Scroll and focus events do not: code fires them too (`el.focus()`, `scrollIntoView`), and they
+  would hide cascades.
+- The eval fixture's app and baseline were re-recorded with the new bugs and collector.
+
+### Fixed
+- Collector: the Long Animation Frame observer sorted `entry.scripts`, a frozen array, in place. Any
+  frame with two or more scripts threw inside the page, which recorded a page error and made the
+  verdict INVALID at random. It now sorts a copy.
+- React 17/18: element sites from `_debugSource` were source-mapped a second time and landed on
+  unrelated lines; bundler-renamed components (`Row2`) kept the wrong name.
+- Cascade detection no longer counts work that was already pending when the user last acted (on
+  React 18 a hover update rendered right after a click's commit was reported as a cascade).
+- Absolute source paths inside the working directory are shown project-relative.
+- `measure.mjs` reads Chrome's script, task and heap metrics before collecting the report, so the
+  end-of-run hook inspection is not counted as page work.
+- Error handling (from review): a throwing hook value no longer ends a commit's traversal;
+  updater tracking, observer callbacks and hook inspection report their errors with a location;
+  collector errors are reported from every run with counts; component names with regex characters
+  no longer crash `measure.mjs`; one failed source map no longer loses the measurement; source-map
+  fetches time out after 10 s; unmapped locations are counted in a warning and marked
+  "(bundle position)" in findings; components whose hooks could not be named are listed.
+- Hook inspection holds components weakly, never inspects unmounted components, names components
+  with waste signals first, and stops after 80 components or 1 s. Its failures are listed with the
+  "hook names unavailable" warning instead of as collector errors.
+- Engine review fixes: value equality now requires the same prototype, compares Map and Set by
+  entries and never calls other class instances (URL, RegExp, Promise) equal, so F15/F16 no longer
+  report a changed Set as "same value"; bound and native functions are never equal. React 17 effect
+  tags are read with React 17's bit layout. Hook names are kept only when the inspection accounts
+  for every hook-list entry (a skipped `useEffectEvent` used to shift names). Updater-based costs
+  are `null`, not 0, without updater tracking (React 17, production builds), so root causes fall
+  back to the subtree cost. The two force-update idioms (`setTick({})` and the
+  `useSyncExternalStore` shim's `forceUpdate({ inst })`) are not reported as F16. Several F15 findings in one
+  component split its cost instead of each claiming it. F6 list cost no longer counts rows that
+  re-render on their own. `parseHookCall` reads deps after a trailing comma, a trailing comment or
+  `as const`.
+- Reference solution: the theme context carries only the setter, so the toggle button no longer
+  re-renders on a theme change; an unneeded `useMemo` was removed. Authoring rules corrected for
+  `useDeferredValue` (needs a memoized child), `useEffectEvent` (effects only), React Compiler
+  (keep existing memoization, escape hatch allowed), `content-visibility`, store selectors and
+  effect cleanup.
+
+## [1.1.0] — 2026-12-10
+
+### Added
+- **Lifecycle-waste detection** in the collector and `diagnose.mjs`:
+  - F12 `remount-unstable-key`: a mount whose owner instance re-rendered and had just rendered the
+    same component with the same data (e.g. `key={Math.random()}`), with sample keys. Re-opened
+    panels, new rows, filtered rows and Suspense re-showing preserved content are not counted. Data
+    signatures compare Dates by time and non-plain objects by identity, keep the end of long
+    strings, and check sizes before reading keys (no cost on huge props).
+  - F13 `component-defined-in-render`: one creation site producing a new component type on most
+    interaction mounts (`interactionTypesPerRun`); switching between a few registry components is
+    not counted.
+  - F14 `cascading-update`: state set right after a commit with no user input in between
+    (same-task signal limited to urgent lanes, using the React 17/18 or 19 lane layout, plus a
+    passive-effect signal), cross-checked against
+    React 19.2+ "Cascading Update" Performance Track marks (`reactCascadeMarks`).
+- **Statistical gate upgrades** in `compare.mjs`: Hodges–Lehmann shift and Cliff's delta per metric,
+  an `INCONCLUSIVE` verdict for visible but non-significant changes, and an `INVALID` verdict when
+  the scenario, CPU throttle, URL, path, viewport or build type differ between before and after
+  (`--allow-mismatch` to override) or the measurement is broken (`broken[]`: no React commits, or no
+  journey renders and no user input after the change; zero renders with recorded input, e.g. state
+  moved to CSS, is a real win). A significant win next to a visibly worse primary metric is
+  `INCONCLUSIVE`, and render counts identical in every run need at least 3 runs per side.
+- `detect-env.mjs`: framework, dev URL, React version notes, React Compiler evidence (installed vs.
+  enabled by a config), project checks, package manager, git state (unknown, not "no repo", when git
+  is missing).
+- `static-check.mjs`: runs the project's own ESLint limited to React Hooks / React Compiler rules.
+- PostToolUse hook `track-edit.mjs`: records edits during a session and returns a re-measure
+  reminder plus lint leads.
+- Per-step attribution of Event Timing, Long Animation Frame and long-task entries.
+- `measure.mjs`: scenario hash, environment block (Chrome, headless, Node, OS, CPU), new totals
+  (`cascadeCommits`, `reactCascadeMarks`, `interactionMounts`, `interactionInputs`), profiling-build
+  detection, argument
+  validation and a clear error when dependencies are missing. Page errors now include HTTP ≥ 400 on
+  the page load and errors that React error boundaries or dev-server overlays only log. An explicit
+  `--chrome` / `CHROME_PATH` never falls back to another browser.
+- Demo app bugs BUG-5 (unstable key), BUG-6 (setState in an effect) and BUG-7 (component defined in
+  render), with ESLint config; the demo scenario now also selects a row.
+- End-to-end `selftest.mjs` with 12 checks (all planted bugs, root-cause ranking, no false positives
+  on the fixed app, IMPROVED verdict).
+- Unit tests (`tests/`, Node test runner): statistics, compare, diagnose, hooks, detect-env,
+  static-check, AGENTS.md generator.
+- Claude Code plugin eval suite (`evals/`): trigger, negative, discipline and a behavior case seeded
+  with a real recorded baseline. skill-creator evals and 20 description-trigger queries in
+  `skills/react-perf-fix/evals/`.
+- `AGENTS.md` compiled from SKILL.md and the fix catalog (`tools/build-agents-md.mjs`, drift-checked).
+- CI workflow (unit tests on Node 20 and 22, collector reproducibility, plugin validation, end-to-end
+  selftest with Chrome, manual model-graded evals), root `package.json` scripts, documentation in
+  `docs/`, LICENSE, CONTRIBUTING.
+
+### Changed
+- Expensive-render threshold is now 1 ms (react.dev's guidance for `useMemo`) and configurable with
+  `--expensive-ms`; the previous fixed 2 ms threshold missed the demo's planted bug on fast machines.
+- Stop hook `require-verdict.mjs` blocks with verdict-specific guidance (no baseline, stale verdict,
+  unreadable verdict, edits after the last measurement, no-change, regressed, inconclusive, invalid).
+- Long-script findings that happen only during page load are classified `load-only` and ranked after
+  interaction findings; script locations drop query strings.
+- F11 (enable React Compiler) counts only avoidable-render symptoms.
+- SKILL.md rewritten around the full loop (detect → scenario → measure → diagnose → fix → prove).
+- `react-perf-profiler` subagent: `maxTurns`, rerun on noisy or inconclusive results, never rounds
+  a verdict up.
+- SKILL.md caps attempts: after three tries without IMPROVED on one finding, revert and report it.
+- `compare.mjs` exits 2 with a message on an unreadable or malformed report (missing config,
+  metrics, react or components).
+- Hooks find the session from any subfolder (up to `CLAUDE_PROJECT_DIR`), record edits anywhere in
+  the project (monorepo packages), report when lint did not run, and tell the user when Claude ends
+  a session without proof (`systemMessage`) instead of blocking twice.
+- The collector never lets an exception escape into React (`dataSignature` is guarded and bounded).
+
+### Security
+- `static-check.mjs` only runs an ESLint binary inside the project: the search stops at the
+  repository root, at `CLAUDE_PROJECT_DIR`, and at any folder the current user does not own, and
+  never checks the home or temp folders. ESLint parse errors are reported, not hidden.
+- Hooks treat a `.react-perf/` folder removed while they run as "no session" instead of crashing.
+- `track-edit.mjs` replaces `.react-perf/last-edit.json` atomically instead of writing through a
+  symlink, and ignores a symlinked `.react-perf/` folder; the Stop hook explains it instead of
+  accepting it. The Stop hook never accepts a verdict produced with `--allow-mismatch`.
+
+## [1.0.0]
+
+- Initial release: bippy-based collector, `measure.mjs`, `diagnose.mjs` (F1–F11), `compare.mjs`
+  (Mann–Whitney U), Stop hook, profiler subagent, demo app with four planted bugs.

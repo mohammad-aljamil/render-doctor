@@ -1,0 +1,5 @@
+node_modules/
+.react-perf/
+!evals/**/fixture/.react-perf/
+evals/results/
+.DS_Store

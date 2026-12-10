@@ -1,0 +1,1515 @@
+{
+ "tool": "render-doctor",
+ "version": 1,
+ "label": "before",
+ "createdAt": "2026-12-10T10:34:58.743Z",
+ "config": {
+  "url": "http://localhost:5173",
+  "path": "/",
+  "scenario": ".react-perf/scenario.mjs",
+  "scenarioHash": "8caef9787b362f49",
+  "runs": 5,
+  "cpu": 4,
+  "warmup": 1,
+  "viewport": "1280x800"
+ },
+ "environment": {
+  "chrome": "158.0.8127.108",
+  "headless": true,
+  "node": "v22.22.3",
+  "os": "darwin 27.2.0",
+  "cpu": "(recorded on a laptop)"
+ },
+ "react": {
+  "version": "19.3.1",
+  "buildType": "development"
+ },
+ "warnings": [],
+ "pageErrors": [],
+ "metrics": {
+  "interactionRenders": {
+   "median": 5039,
+   "mad": 0,
+   "samples": [
+    5039,
+    5039,
+    5039,
+    5039,
+    5038
+   ]
+  },
+  "interactionSelfMs": {
+   "median": 268.2,
+   "mad": 0.7,
+   "samples": [
+    268.2,
+    264.3,
+    262.5,
+    268.9,
+    268.7
+   ]
+  },
+  "interactionLoafMs": {
+   "median": 29.2,
+   "mad": 1.2,
+   "samples": [
+    24,
+    30.4,
+    29.2,
+    28,
+    34
+   ]
+  },
+  "cascadeCommits": {
+   "median": 11,
+   "mad": 0,
+   "samples": [
+    11,
+    11,
+    11,
+    11,
+    10
+   ]
+  },
+  "reactCascadeMarks": {
+   "median": 11,
+   "mad": 0,
+   "samples": [
+    11,
+    11,
+    11,
+    11,
+    11
+   ]
+  },
+  "interactionInputs": {
+   "median": 78,
+   "mad": 0,
+   "samples": [
+    78,
+    78,
+    78,
+    78,
+    78
+   ]
+  },
+  "interactionMounts": {
+   "median": 156,
+   "mad": 0,
+   "samples": [
+    156,
+    156,
+    156,
+    156,
+    156
+   ]
+  },
+  "commits": {
+   "median": 25,
+   "mad": 0,
+   "samples": [
+    25,
+    25,
+    25,
+    25,
+    24
+   ]
+  },
+  "renders": {
+   "median": 5459,
+   "mad": 0,
+   "samples": [
+    5459,
+    5459,
+    5459,
+    5459,
+    5458
+   ]
+  },
+  "reactSelfMs": {
+   "median": 300.3,
+   "mad": 2.9,
+   "samples": [
+    300.3,
+    297.5,
+    297.4,
+    304.2,
+    304.7
+   ]
+  },
+  "inpMs": {
+   "median": 96,
+   "mad": 0,
+   "samples": [
+    88,
+    96,
+    96,
+    88,
+    96
+   ]
+  },
+  "loafCount": {
+   "median": 3,
+   "mad": 0,
+   "samples": [
+    3,
+    3,
+    3,
+    3,
+    3
+   ]
+  },
+  "loafBlockingMs": {
+   "median": 83.4,
+   "mad": 5.4,
+   "samples": [
+    74.2,
+    83.1,
+    88.8,
+    83.4,
+    98.3
+   ]
+  },
+  "longTaskMs": {
+   "median": 185,
+   "mad": 3,
+   "samples": [
+    177,
+    184,
+    188,
+    185,
+    191
+   ]
+  },
+  "scriptMs": {
+   "median": 586.69,
+   "mad": 2.17,
+   "samples": [
+    580.64,
+    586.3,
+    586.69,
+    591.67,
+    588.86
+   ]
+  },
+  "layoutMs": {
+   "median": 33.17,
+   "mad": 0.34,
+   "samples": [
+    32.83,
+    32.31,
+    33.7,
+    33.17,
+    33.22
+   ]
+  },
+  "taskMs": {
+   "median": 834.76,
+   "mad": 3.87,
+   "samples": [
+    825.92,
+    830.89,
+    834.76,
+    841.13,
+    836.78
+   ]
+  },
+  "heapMB": {
+   "median": 16.69,
+   "mad": 0,
+   "samples": [
+    11.56,
+    16.69,
+    16.69,
+    16.68,
+    16.69
+   ]
+  },
+  "collectorOverheadMs": {
+   "median": 63.3,
+   "mad": 1.4,
+   "samples": [
+    61.1,
+    61.9,
+    63.8,
+    66.8,
+    63.3
+   ]
+  }
+ },
+ "components": [
+  {
+   "key": "Row2|/src/App.jsx:49",
+   "name": "Row",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 42,
+    "col": 9,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 49,
+     "col": 31
+    },
+    "mapped": true
+   },
+   "owner": "List",
+   "memo": true,
+   "compiler": false,
+   "renders": 5200,
+   "rendersSamples": [
+    5200,
+    5200,
+    5200,
+    5200,
+    5200
+   ],
+   "selfMs": 139.9,
+   "selfMsSamples": [
+    139.9,
+    140.2,
+    136.5,
+    142.3,
+    137
+   ],
+   "maxSelfMs": 1.6,
+   "instances": 400,
+   "mountsPerRun": 400,
+   "updatesPerRun": 4800,
+   "reasonsPerRun": {
+    "unstable-context": 4400,
+    "unstable-props": 4800,
+    "context": 400
+   },
+   "unstableProps": {
+    "style": 4800,
+    "onSelect": 4800
+   },
+   "changedProps": {},
+   "contexts": {
+    "ThemeContext": 400
+   },
+   "unstableContexts": {
+    "ThemeContext": 4400
+   },
+   "stepsPerRun": {
+    "load": 400,
+    "type-query": 4400,
+    "toggle-theme": 400
+   },
+   "stateHooks": {},
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {
+    "style": "object",
+    "onSelect": "function"
+   },
+   "hooksNamed": false,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 26
+   }
+  },
+  {
+   "key": "List|/src/App.jsx:179",
+   "name": "List",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 103,
+    "col": 7,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 179,
+     "col": 21
+    },
+    "mapped": true
+   },
+   "owner": "App",
+   "memo": false,
+   "compiler": false,
+   "renders": 13,
+   "rendersSamples": [
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "selfMs": 105.5,
+   "selfMsSamples": [
+    104.9,
+    104,
+    106.1,
+    105.5,
+    105.6
+   ],
+   "maxSelfMs": 10,
+   "instances": 1,
+   "mountsPerRun": 1,
+   "updatesPerRun": 12,
+   "reasonsPerRun": {
+    "unstable-props": 12
+   },
+   "unstableProps": {
+    "onSelect": 12
+   },
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 1,
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "stateHooks": {},
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {
+    "onSelect": "function"
+   },
+   "hooksNamed": false,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [
+    {
+     "i": 0,
+     "kind": "state",
+     "name": null,
+     "part": 0,
+     "path": [],
+     "site": null,
+     "via": null,
+     "updatesPerRun": 12,
+     "recomputesPerRun": 0,
+     "runsPerRun": 0,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 0,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": null
+    }
+   ],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 35
+   }
+  },
+  {
+   "key": "Stats|/src/App.jsx:174",
+   "name": "Stats",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 102,
+    "col": 7,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 174,
+     "col": 21
+    },
+    "mapped": true
+   },
+   "owner": "App",
+   "memo": false,
+   "compiler": false,
+   "renders": 13,
+   "rendersSamples": [
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "selfMs": 38.4,
+   "selfMsSamples": [
+    38.5,
+    38.4,
+    37.9,
+    37.8,
+    42.8
+   ],
+   "maxSelfMs": 8.1,
+   "instances": 1,
+   "mountsPerRun": 1,
+   "updatesPerRun": 12,
+   "reasonsPerRun": {
+    "parent-equal-props": 12
+   },
+   "unstableProps": {},
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 1,
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "stateHooks": {},
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {},
+   "hooksNamed": true,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [
+    {
+     "i": 0,
+     "kind": "memo",
+     "name": "Memo",
+     "part": 0,
+     "path": [],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 21,
+      "col": 29,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 18,
+       "col": 29
+      },
+      "mapped": true
+     },
+     "via": null,
+     "updatesPerRun": 12,
+     "recomputesPerRun": 12,
+     "runsPerRun": 0,
+     "unstablePerRun": 12,
+     "noDepsPerRun": 0,
+     "changesPerRun": 0,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {
+      "1": 12
+     },
+     "depKinds": {
+      "1": "object"
+     },
+     "last": null,
+     "code": "const { min, max, acc } = useMemo(() => summarize(items, options), [items, options]);",
+     "variable": "{ min, max, acc }",
+     "deps": [
+      "items",
+      "options"
+     ]
+    }
+   ],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 19
+   }
+  },
+  {
+   "key": "App|/src/main.jsx:4",
+   "name": "App",
+   "site": {
+    "file": "src/main.jsx",
+    "line": 3,
+    "col": 52,
+    "generated": {
+     "file": "/src/main.jsx",
+     "line": 4,
+     "col": 68
+    },
+    "mapped": true
+   },
+   "owner": null,
+   "memo": false,
+   "compiler": false,
+   "renders": 13,
+   "rendersSamples": [
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "selfMs": 7.6,
+   "selfMsSamples": [
+    7.6,
+    7.1,
+    7.6,
+    7.6,
+    8.9
+   ],
+   "maxSelfMs": 2.8,
+   "instances": 1,
+   "mountsPerRun": 1,
+   "updatesPerRun": 12,
+   "reasonsPerRun": {
+    "state": 12
+   },
+   "unstableProps": {},
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 1,
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "stateHooks": {
+    "hook#0": {
+     "perRun": 11,
+     "last": "string \"hello world\"",
+     "steps": {
+      "type-query": 11
+     }
+    },
+    "hook#1": {
+     "perRun": 1,
+     "last": "string \"dark\"",
+     "steps": {
+      "toggle-theme": 1
+     }
+    }
+   },
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {},
+   "hooksNamed": true,
+   "triggersPerRun": 12,
+   "triggerRendersPerRun": 4986.1,
+   "triggerMsPerRun": 263.45,
+   "triggerSteps": {
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "hooks": [
+    {
+     "i": 0,
+     "kind": "state",
+     "name": "State",
+     "part": 0,
+     "path": [],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 83,
+      "col": 29,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 121,
+       "col": 29
+      },
+      "mapped": true
+     },
+     "via": null,
+     "updatesPerRun": 12,
+     "recomputesPerRun": 0,
+     "runsPerRun": 0,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 11,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": "string \"hello world\"",
+     "code": "const [query, setQuery] = useState('');",
+     "variable": "[query, setQuery]",
+     "deps": null
+    },
+    {
+     "i": 1,
+     "kind": "state",
+     "name": "State",
+     "part": 0,
+     "path": [],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 84,
+      "col": 29,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 122,
+       "col": 29
+      },
+      "mapped": true
+     },
+     "via": null,
+     "updatesPerRun": 12,
+     "recomputesPerRun": 0,
+     "runsPerRun": 0,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 1,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": "string \"dark\"",
+     "code": "const [theme, setTheme] = useState('light');",
+     "variable": "[theme, setTheme]",
+     "deps": null
+    },
+    {
+     "i": 2,
+     "kind": "state",
+     "name": "State",
+     "part": 0,
+     "path": [],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 85,
+      "col": 35,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 123,
+       "col": 35
+      },
+      "mapped": true
+     },
+     "via": null,
+     "updatesPerRun": 12,
+     "recomputesPerRun": 0,
+     "runsPerRun": 0,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 0,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": null,
+     "code": "const [selected, setSelected] = useState(null);",
+     "variable": "[selected, setSelected]",
+     "deps": null
+    },
+    {
+     "i": 3,
+     "kind": "state",
+     "name": "State",
+     "part": 0,
+     "path": [
+      "WindowWidth"
+     ],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 73,
+      "col": 29,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 110,
+       "col": 29
+      },
+      "mapped": true
+     },
+     "via": {
+      "file": "src/App.jsx",
+      "line": 86,
+      "col": 17,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 124,
+       "col": 17
+      },
+      "mapped": true
+     },
+     "updatesPerRun": 12,
+     "recomputesPerRun": 0,
+     "runsPerRun": 0,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 0,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": null,
+     "code": "const [width, setWidth] = useState(() => window.innerWidth);",
+     "variable": "[width, setWidth]",
+     "deps": null
+    },
+    {
+     "i": 4,
+     "kind": "effect",
+     "name": "Effect",
+     "part": 0,
+     "path": [
+      "WindowWidth"
+     ],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 74,
+      "col": 3,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 111,
+       "col": 3
+      },
+      "mapped": true
+     },
+     "via": {
+      "file": "src/App.jsx",
+      "line": 86,
+      "col": 17,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 124,
+       "col": 17
+      },
+      "mapped": true
+     },
+     "updatesPerRun": 12,
+     "recomputesPerRun": 0,
+     "runsPerRun": 12,
+     "unstablePerRun": 12,
+     "noDepsPerRun": 0,
+     "changesPerRun": 0,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {
+      "0": 12
+     },
+     "depKinds": {
+      "0": "object"
+     },
+     "last": null,
+     "code": "useEffect(() => {",
+     "variable": null,
+     "deps": [
+      "options"
+     ]
+    }
+   ],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 82
+   }
+  },
+  {
+   "key": "TagList|/src/App.jsx:169",
+   "name": "TagList",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 101,
+    "col": 7,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 169,
+     "col": 21
+    },
+    "mapped": true
+   },
+   "owner": "App",
+   "memo": false,
+   "compiler": false,
+   "renders": 13,
+   "rendersSamples": [
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "selfMs": 3.3,
+   "selfMsSamples": [
+    5,
+    1.7,
+    2.6,
+    3.3,
+    3.8
+   ],
+   "maxSelfMs": 0.9,
+   "instances": 1,
+   "mountsPerRun": 1,
+   "updatesPerRun": 12,
+   "reasonsPerRun": {
+    "parent-equal-props": 12
+   },
+   "unstableProps": {},
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 1,
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "stateHooks": {},
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {},
+   "hooksNamed": false,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 56
+   }
+  },
+  {
+   "key": "Tag|/src/App.jsx:83",
+   "name": "Tag",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 58,
+    "col": 44,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 83,
+     "col": 98
+    },
+    "mapped": true
+   },
+   "owner": "TagList",
+   "memo": false,
+   "compiler": false,
+   "renders": 156,
+   "rendersSamples": [
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "selfMs": 2.7,
+   "selfMsSamples": [
+    2.4,
+    3.7,
+    2.9,
+    2.7,
+    2.7
+   ],
+   "maxSelfMs": 0.7,
+   "instances": 156,
+   "mountsPerRun": 156,
+   "updatesPerRun": 0,
+   "reasonsPerRun": {},
+   "unstableProps": {},
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 12,
+    "type-query": 132,
+    "toggle-theme": 12
+   },
+   "stateHooks": {},
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 144,
+   "sameDataRemountsPerRun": 144,
+   "sampleKeys": [
+    "0.6573376270761357",
+    "0.5178495202038259",
+    "0.16660465556218107"
+   ],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {},
+   "hooksNamed": false,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 52
+   }
+  },
+  {
+   "key": "QueryInfo|/src/App.jsx:164",
+   "name": "QueryInfo",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 100,
+    "col": 7,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 164,
+     "col": 21
+    },
+    "mapped": true
+   },
+   "owner": "App",
+   "memo": false,
+   "compiler": false,
+   "renders": 25,
+   "rendersSamples": [
+    25,
+    25,
+    25,
+    25,
+    24
+   ],
+   "selfMs": 2.1,
+   "selfMsSamples": [
+    0.9,
+    1.7,
+    2.1,
+    2.7,
+    2.7
+   ],
+   "maxSelfMs": 1.4,
+   "instances": 1,
+   "mountsPerRun": 1,
+   "updatesPerRun": 23.8,
+   "reasonsPerRun": {
+    "state": 12,
+    "props": 11,
+    "parent-equal-props": 1
+   },
+   "unstableProps": {},
+   "changedProps": {
+    "query": 11
+   },
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 2,
+    "type-query": 21.8,
+    "toggle-theme": 1
+   },
+   "stateHooks": {
+    "hook#0": {
+     "perRun": 12,
+     "last": "string \"11 chars, 0 matc…\"",
+     "steps": {
+      "load": 1,
+      "type-query": 11
+     }
+    }
+   },
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 11.8,
+   "cascadeMsPerRun": 1.76,
+   "cascadeSteps": {
+    "load": 1,
+    "type-query": 10.8
+   },
+   "unstablePropKinds": {},
+   "hooksNamed": true,
+   "triggersPerRun": 12,
+   "triggerRendersPerRun": 53.7,
+   "triggerMsPerRun": 3.91,
+   "triggerSteps": {
+    "load": 1,
+    "type-query": 11
+   },
+   "hooks": [
+    {
+     "i": 0,
+     "kind": "state",
+     "name": "State",
+     "part": 0,
+     "path": [],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 63,
+      "col": 27,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 96,
+       "col": 27
+      },
+      "mapped": true
+     },
+     "via": null,
+     "updatesPerRun": 23.8,
+     "recomputesPerRun": 0,
+     "runsPerRun": 0,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 12,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": "string \"11 chars, 0 matc…\"",
+     "code": "const [info, setInfo] = useState('');",
+     "variable": "[info, setInfo]",
+     "deps": null
+    },
+    {
+     "i": 1,
+     "kind": "effect",
+     "name": "Effect",
+     "part": 0,
+     "path": [],
+     "site": {
+      "file": "src/App.jsx",
+      "line": 64,
+      "col": 3,
+      "generated": {
+       "file": "/src/App.jsx",
+       "line": 97,
+       "col": 3
+      },
+      "mapped": true
+     },
+     "via": null,
+     "updatesPerRun": 23.8,
+     "recomputesPerRun": 0,
+     "runsPerRun": 11,
+     "unstablePerRun": 0,
+     "noDepsPerRun": 0,
+     "changesPerRun": 0,
+     "equalChangesPerRun": 0,
+     "unstableDeps": {},
+     "depKinds": {},
+     "last": null,
+     "code": "useEffect(() => {",
+     "variable": null,
+     "deps": [
+      "query"
+     ]
+    }
+   ],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 62
+   }
+  },
+  {
+   "key": "Footer|/src/App.jsx:184",
+   "name": "Footer",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 104,
+    "col": 7,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 184,
+     "col": 21
+    },
+    "mapped": true
+   },
+   "owner": "App",
+   "memo": false,
+   "compiler": false,
+   "renders": 13,
+   "rendersSamples": [
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "selfMs": 0.7,
+   "selfMsSamples": [
+    0.6,
+    0.4,
+    1.1,
+    1.8,
+    0.7
+   ],
+   "maxSelfMs": 0.7,
+   "instances": 13,
+   "mountsPerRun": 13,
+   "updatesPerRun": 0,
+   "reasonsPerRun": {},
+   "unstableProps": {},
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 1,
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "stateHooks": {},
+   "typeCount": 13,
+   "interactionTypesPerRun": 12,
+   "interactionMountsPerRun": 12,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {},
+   "hooksNamed": false,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 89
+   }
+  },
+  {
+   "key": "Header|/src/App.jsx:136",
+   "name": "Header",
+   "site": {
+    "file": "src/App.jsx",
+    "line": 95,
+    "col": 7,
+    "generated": {
+     "file": "/src/App.jsx",
+     "line": 136,
+     "col": 21
+    },
+    "mapped": true
+   },
+   "owner": "App",
+   "memo": false,
+   "compiler": false,
+   "renders": 13,
+   "rendersSamples": [
+    13,
+    13,
+    13,
+    13,
+    13
+   ],
+   "selfMs": 0.5,
+   "selfMsSamples": [
+    0.5,
+    0.3,
+    0.6,
+    0.5,
+    0.5
+   ],
+   "maxSelfMs": 0.6,
+   "instances": 1,
+   "mountsPerRun": 1,
+   "updatesPerRun": 12,
+   "reasonsPerRun": {
+    "parent-equal-props": 12
+   },
+   "unstableProps": {},
+   "changedProps": {},
+   "contexts": {},
+   "unstableContexts": {},
+   "stepsPerRun": {
+    "load": 1,
+    "type-query": 11,
+    "toggle-theme": 1
+   },
+   "stateHooks": {},
+   "typeCount": 1,
+   "interactionTypesPerRun": 0,
+   "interactionMountsPerRun": 0,
+   "sameDataRemountsPerRun": 0,
+   "sampleKeys": [],
+   "cascadeSetsPerRun": 0,
+   "cascadeMsPerRun": 0,
+   "cascadeSteps": {},
+   "unstablePropKinds": {},
+   "hooksNamed": false,
+   "triggersPerRun": 0,
+   "triggerRendersPerRun": 0,
+   "triggerMsPerRun": 0,
+   "triggerSteps": {},
+   "hooks": [],
+   "definedAt": {
+    "file": "src/App.jsx",
+    "line": 48
+   }
+  }
+ ],
+ "interactions": [
+  {
+   "name": "pointerdown",
+   "id": 8710,
+   "dur": 96,
+   "step": "type-query",
+   "input": 3.6,
+   "proc": 0.1,
+   "present": 92.3,
+   "target": "INPUT#q",
+   "run": 1
+  },
+  {
+   "name": "pointerup",
+   "id": 8710,
+   "dur": 96,
+   "step": "type-query",
+   "input": 5.3,
+   "proc": 0,
+   "present": 90.7,
+   "target": "INPUT#q",
+   "run": 1
+  },
+  {
+   "name": "click",
+   "id": 8710,
+   "dur": 96,
+   "step": "type-query",
+   "input": 5.3,
+   "proc": 0.1,
+   "present": 90.6,
+   "target": "INPUT#q",
+   "run": 1
+  },
+  {
+   "name": "pointerdown",
+   "id": 7093,
+   "dur": 96,
+   "step": "type-query",
+   "input": 3.7,
+   "proc": 0.4,
+   "present": 91.9,
+   "target": "INPUT#q",
+   "run": 2
+  },
+  {
+   "name": "pointerup",
+   "id": 7093,
+   "dur": 96,
+   "step": "type-query",
+   "input": 5.1,
+   "proc": 0,
+   "present": 90.9,
+   "target": "INPUT#q",
+   "run": 2
+  },
+  {
+   "name": "click",
+   "id": 7093,
+   "dur": 96,
+   "step": "type-query",
+   "input": 5.8,
+   "proc": 0.1,
+   "present": 90.1,
+   "target": "INPUT#q",
+   "run": 2
+  },
+  {
+   "name": "pointerdown",
+   "id": 4921,
+   "dur": 96,
+   "step": "type-query",
+   "input": 3.7,
+   "proc": 0.6,
+   "present": 91.7,
+   "target": "INPUT#q",
+   "run": 4
+  },
+  {
+   "name": "pointerup",
+   "id": 4921,
+   "dur": 96,
+   "step": "type-query",
+   "input": 5.8,
+   "proc": 0,
+   "present": 90.2,
+   "target": "INPUT#q",
+   "run": 4
+  },
+  {
+   "name": "click",
+   "id": 4921,
+   "dur": 96,
+   "step": "type-query",
+   "input": 5.9,
+   "proc": 0,
+   "present": 90.1,
+   "target": "INPUT#q",
+   "run": 4
+  },
+  {
+   "name": "pointerdown",
+   "id": 6881,
+   "dur": 88,
+   "step": "type-query",
+   "input": 3.7,
+   "proc": 0.4,
+   "present": 83.9,
+   "target": "INPUT#q",
+   "run": 0
+  }
+ ],
+ "loafScripts": [
+  {
+   "script": "performWorkUntilDeadline @ /node_modules/.vite/deps/react-dom_client.js [MessagePort.onmessage]",
+   "totalMs": 69.4,
+   "count": 5,
+   "steps": {
+    "load": 5
+   }
+  },
+  {
+   "script": "? @ /src/main.jsx [http://localhost:5173/src/main.jsx]",
+   "totalMs": 61.7,
+   "count": 5,
+   "steps": {
+    "load": 5
+   }
+  },
+  {
+   "script": "dispatchDiscreteEvent @ /node_modules/.vite/deps/react-dom_client.js [DIV#root.oninput]",
+   "totalMs": 52.7,
+   "count": 5,
+   "steps": {
+    "type-query": 5
+   }
+  }
+ ],
+ "steps": [
+  "load",
+  "type-query",
+  "toggle-theme"
+ ],
+ "stepMetrics": {
+  "load": {
+   "renders": {
+    "median": 420,
+    "samples": [
+     420,
+     420,
+     420,
+     420,
+     420
+    ]
+   },
+   "selfMs": {
+    "median": 34.9,
+    "samples": [
+     32.1,
+     33.2,
+     34.9,
+     35.3,
+     36
+    ]
+   },
+   "loafMs": {
+    "median": 55.4,
+    "samples": [
+     50.2,
+     52.7,
+     59.6,
+     55.4,
+     64.3
+    ]
+   },
+   "inpMs": {
+    "median": 0,
+    "samples": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "type-query": {
+   "renders": {
+    "median": 4620,
+    "samples": [
+     4620,
+     4620,
+     4620,
+     4620,
+     4619
+    ]
+   },
+   "selfMs": {
+    "median": 246.3,
+    "samples": [
+     246.3,
+     242,
+     242.2,
+     249.1,
+     247.1
+    ]
+   },
+   "loafMs": {
+    "median": 29.2,
+    "samples": [
+     24,
+     30.4,
+     29.2,
+     28,
+     34
+    ]
+   },
+   "inpMs": {
+    "median": 96,
+    "samples": [
+     88,
+     96,
+     96,
+     88,
+     96
+    ]
+   }
+  },
+  "toggle-theme": {
+   "renders": {
+    "median": 419,
+    "samples": [
+     419,
+     419,
+     419,
+     419,
+     419
+    ]
+   },
+   "selfMs": {
+    "median": 21.6,
+    "samples": [
+     21.9,
+     22.3,
+     20.3,
+     19.8,
+     21.6
+    ]
+   },
+   "loafMs": {
+    "median": 0,
+    "samples": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "inpMs": {
+    "median": 40,
+    "samples": [
+     48,
+     40,
+     40,
+     40,
+     40
+    ]
+   }
+  }
+ },
+ "trace": null
+}

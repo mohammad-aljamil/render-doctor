@@ -1,0 +1,22 @@
+[
+  { "query": "typing in the search box of my react app lags a lot, every keystroke feels sticky. can you fix it?", "should_trigger": true },
+  { "query": "my Next.js dashboard re-renders way too much when I change a filter, profile it and optimize whatever is slow", "should_trigger": true },
+  { "query": "run something like react-scan on localhost:3000 and fix the slow components", "should_trigger": true },
+  { "query": "our INP is 450ms on the editor page according to CrUX, help me get it under 200", "should_trigger": true },
+  { "query": "the product grid in src/features/catalog stutters when I scroll and click items, it's a react 19 app with vite", "should_trigger": true },
+  { "query": "clicking the sidebar toggle freezes the UI for like half a second, I think some context provider re-renders everything", "should_trigger": true },
+  { "query": "I added useMemo and useCallback everywhere but the settings page is still slow. can you find out what actually costs time?", "should_trigger": true },
+  { "query": "React DevTools profiler shows hundreds of renders on every keypress in the chat input, please fix it and prove it's faster", "should_trigger": true },
+  { "query": "lighthouse says long animation frames block the main thread on our checkout page (react). investigate and fix", "should_trigger": true },
+  { "query": "after upgrading to react compiler the table view still feels janky when sorting, can you measure what is going on?", "should_trigger": true },
+  { "query": "explain what useMemo does and when I should use it", "should_trigger": false },
+  { "query": "my Postgres query on the orders table is slow, add an index", "should_trigger": false },
+  { "query": "convert this React class component to hooks", "should_trigger": false },
+  { "query": "reduce the bundle size of my Vue app, the vendor chunk is 2MB", "should_trigger": false },
+  { "query": "write a jest test for the useDebounce hook in src/hooks/useDebounce.ts", "should_trigger": false },
+  { "query": "my react app shows a blank page in production but works locally, what's wrong?", "should_trigger": false },
+  { "query": "set up code splitting with React.lazy for the admin routes", "should_trigger": false },
+  { "query": "the Express API behind our React app takes 3 seconds to respond on /api/search, speed it up", "should_trigger": false },
+  { "query": "why does useEffect run twice in development with StrictMode?", "should_trigger": false },
+  { "query": "my Flutter list view drops frames when scrolling, how do I fix it?", "should_trigger": false }
+]

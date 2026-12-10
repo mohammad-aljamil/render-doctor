@@ -1,0 +1,20 @@
+{
+  "description": "render-doctor: during an active session (.react-perf/ACTIVE), track source edits and block finishing without a fresh IMPROVED before/after verdict.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/track-edit.mjs\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/require-verdict.mjs\"", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

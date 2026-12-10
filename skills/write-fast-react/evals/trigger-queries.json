@@ -1,0 +1,20 @@
+[
+  { "query": "write a react component that lists our 3k products with a search box and a category filter, it needs to stay fast", "should_trigger": true },
+  { "query": "build me a useWindowSize hook and a responsive Sidebar that uses it, plain react 18", "should_trigger": true },
+  { "query": "can you review this PR diff for render performance before I merge? it adds a new ThemeProvider and a settings modal", "should_trigger": true },
+  { "query": "refactor src/components/Table.tsx so editing one cell doesn't re-render the whole table", "should_trigger": true },
+  { "query": "I'm adding a zustand store for the cart. how should the components subscribe so they don't all re-render?", "should_trigger": true },
+  { "query": "generate a drag-and-drop kanban board in React with columns and cards, should handle a few hundred cards smoothly", "should_trigger": true },
+  { "query": "we turned on the React Compiler. rewrite this component the compiler-friendly way and drop the manual useMemos", "should_trigger": true },
+  { "query": "write a context provider for auth (user, login, logout) for our next.js app router project", "should_trigger": true },
+  { "query": "convert this class component with componentDidUpdate syncing props into state into a modern function component", "should_trigger": true },
+  { "query": "code review: is it ok that this component defines a small Row component inside its render?", "should_trigger": true },
+  { "query": "typing in the search field of our dashboard lags, every keystroke is slow, find out why", "should_trigger": false },
+  { "query": "our INP regressed from 180ms to 420ms after the last deploy, profile it and fix it", "should_trigger": false },
+  { "query": "explain the difference between useMemo and useCallback", "should_trigger": false },
+  { "query": "write a vue 3 composable for fetching paginated data", "should_trigger": false },
+  { "query": "add a dark mode toggle to the header using our existing ThemeContext, just the button styling", "should_trigger": false },
+  { "query": "set up eslint-plugin-react-hooks in our monorepo", "should_trigger": false },
+  { "query": "write unit tests with react testing library for the LoginForm component", "should_trigger": false },
+  { "query": "reduce our next.js bundle size, the first load JS is 600kb", "should_trigger": false }
+]

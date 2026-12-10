@@ -1,0 +1,176 @@
+name: render-doctor PR check
+description: >-
+  Runtime React performance check for pull requests: runs a scripted journey in Chrome on the
+  base and on the PR, and reports what the PR did to it (renders, render time, INP, what the
+  user sees) with the components, causes and lines it introduced.
+author: render-doctor
+branding:
+  icon: activity
+  color: blue
+
+inputs:
+  scenario:
+    description: Scenario file (the user journey), relative to working-directory. The PR's version drives both sides.
+    required: true
+  url:
+    description: Where the dev server answers, e.g. http://localhost:5173. Base and head are served there one after the other.
+    required: true
+  start:
+    description: Command that starts the dev server, e.g. "npm run dev". It is stopped, with everything it started, after each measurement.
+    required: true
+  install:
+    description: Command that installs dependencies, run in the base and in the head checkout. Empty to skip.
+    default: npm ci
+  working-directory:
+    description: Folder inside the repository where install and start run.
+    default: .
+  app-dir:
+    description: The app's folder, relative to working-directory, when that is a monorepo root.
+    default: ''
+  runs:
+    description: Measured runs per side.
+    default: '5'
+  cpu:
+    description: CPU throttling factor in Chrome.
+    default: '4'
+  base-ref:
+    description: What to compare with (branch, tag or commit). Default is the base of the pull request (or the merge-group base, or the commit before a push).
+    default: ''
+  storage-state:
+    description: Saved login (probe.mjs --save-auth), relative to working-directory. Used for both sides.
+    default: ''
+  har:
+    description: Recorded API responses to replay (measure.mjs --record-har), relative to working-directory. Used for both sides.
+    default: ''
+  comment:
+    description: 'Post the result as a pull-request comment, updated in place on every push. Needs "pull-requests: write".'
+    default: 'true'
+  fail-on:
+    description: >-
+      Outcomes that fail the job, comma-separated: regressed, behavior-changed, invalid, inconclusive, no-change, or none.
+      A check that could not run (install, server or scenario failed) always fails.
+    default: regressed,behavior-changed
+  node-version:
+    description: Node.js version to set up (20 or newer). Empty uses the Node already on the runner.
+    default: ''
+  token:
+    description: Token for the PR comment.
+    default: ${{ github.token }}
+  id:
+    description: Name of this check when a workflow runs several (one comment and one artifact per id). Default is the scenario's file name.
+    default: ''
+  artifact:
+    description: Upload the reports (base.json, head.json, verdict.json, findings, logs, summary.md) as a workflow artifact.
+    default: 'true'
+  artifact-name:
+    description: Name of that artifact. Default is render-doctor-<id>.
+    default: ''
+  start-timeout:
+    description: Seconds to wait for the URL after the start command.
+    default: '120'
+  install-timeout:
+    description: Seconds one side's install command may take.
+    default: '600'
+  measure-timeout:
+    description: Seconds one side's measurement may take.
+    default: '1200'
+  measure-args:
+    description: Extra arguments for measure.mjs, e.g. "--ready-timeout 30000".
+    default: ''
+  compare-args:
+    description: Extra arguments for compare.mjs, e.g. "--min-effect 10".
+    default: ''
+
+outputs:
+  verdict:
+    description: improved, no-change, regressed, inconclusive, behavior-changed, invalid, same-code (the PR does not change what the page loads) or error (the check could not run).
+    value: ${{ steps.check.outputs.verdict }}
+  passed:
+    description: '"true" unless the outcome is in fail-on or the check could not run.'
+    value: ${{ steps.check.outputs.passed }}
+  evidence:
+    description: The one line the verdict rests on.
+    value: ${{ steps.check.outputs.evidence }}
+  summary:
+    description: Path of the Markdown summary (the comment's text).
+    value: ${{ steps.check.outputs.summary }}
+  base-report:
+    description: Path of the base measurement (report.json format); empty when base was not measured.
+    value: ${{ steps.check.outputs.base-report }}
+  head-report:
+    description: Path of the head measurement; empty when head was not measured.
+    value: ${{ steps.check.outputs.head-report }}
+  verdict-file:
+    description: Path of compare.mjs's verdict.json; empty when there was nothing to compare.
+    value: ${{ steps.check.outputs.verdict-file }}
+  out-dir:
+    description: Folder with every report, log and the summary.
+    value: ${{ steps.check.outputs.out-dir }}
+  new-findings:
+    description: Number of findings the PR introduced.
+    value: ${{ steps.check.outputs.new-findings }}
+  worse-findings:
+    description: Number of findings the PR made worse.
+    value: ${{ steps.check.outputs.worse-findings }}
+  resolved-findings:
+    description: Number of findings the PR resolved.
+    value: ${{ steps.check.outputs.resolved-findings }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      if: inputs.node-version != ''
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install the measurement engine
+      shell: bash
+      # playwright-core drives the Chrome that is on the runner: no browser download.
+      run: npm ci --prefix "$GITHUB_ACTION_PATH/skills/fix-rerenders/scripts" --omit=dev --no-audit --no-fund
+
+    - name: Measure base and head
+      id: check
+      shell: bash
+      # Inputs travel as environment variables, never through the shell line.
+      env:
+        INPUT_SCENARIO: ${{ inputs.scenario }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_START: ${{ inputs.start }}
+        INPUT_INSTALL: ${{ inputs.install }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_APP_DIR: ${{ inputs.app-dir }}
+        INPUT_RUNS: ${{ inputs.runs }}
+        INPUT_CPU: ${{ inputs.cpu }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_STORAGE_STATE: ${{ inputs.storage-state }}
+        INPUT_HAR: ${{ inputs.har }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_ID: ${{ inputs.id }}
+        INPUT_START_TIMEOUT: ${{ inputs.start-timeout }}
+        INPUT_INSTALL_TIMEOUT: ${{ inputs.install-timeout }}
+        INPUT_MEASURE_TIMEOUT: ${{ inputs.measure-timeout }}
+        INPUT_MEASURE_ARGS: ${{ inputs.measure-args }}
+        INPUT_COMPARE_ARGS: ${{ inputs.compare-args }}
+      run: node "$GITHUB_ACTION_PATH/skills/fix-rerenders/scripts/ci/action.mjs"
+
+    - name: Upload the reports
+      if: inputs.artifact == 'true' && steps.check.outputs.out-dir != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name || format('render-doctor-{0}', steps.check.outputs.id) }}
+        path: ${{ steps.check.outputs.out-dir }}
+        if-no-files-found: ignore
+
+    # Last, so the summary, the comment and the reports exist before a failing verdict stops the job.
+    - name: Verdict
+      shell: bash
+      env:
+        CODE: ${{ steps.check.outputs.exit-code }}
+        VERDICT: ${{ steps.check.outputs.verdict }}
+      run: |
+        echo "render-doctor: ${VERDICT:-no result}"
+        exit "${CODE:-3}"
