@@ -15,11 +15,13 @@ Measure real renders in Chrome · diagnose the root cause · fix one thing · pr
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757?style=flat-square&logo=claude&logoColor=white)](#quick-start)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-a78bfa?style=flat-square)](https://agentskills.io)
 
-[Quick start](#quick-start) · [Results](#result-on-the-demo-app) · [How it works](#how-it-works) · [What it finds](#what-it-finds) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md)
+[Quick start](#quick-start) · [Results](#result-on-the-demo-app) · [How it works](#how-it-works) · [What it finds](#what-it-finds) · [Case studies](docs/case-studies.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md)
 
 <br>
 
 <img src="assets/results.svg" alt="Result on the demo app: React render time −95% (445.3 → 21.6 ms), component renders −99.7% (10,270 → 28), INP −55% (88 → 40 ms), verdict IMPROVED with p = 0.008. memo(Row, () => true) cuts renders 97% but changes what the user sees, so it is refused as BEHAVIOR-CHANGED." width="100%">
+
+<img src="assets/demo.gif" alt="Animated demo of the loop on the demo app: measure a laggy filter (render score 4/100, 10,270 renders per run), diagnose the F16, F1+F2 and F12 root causes by source line, fix one at a time, then prove it — renders 10,270 → 28, React render time 445.3 → 21.6 ms, INP 88 → 40 ms, verdict IMPROVED (p = 0.008)." width="100%">
 
 </div>
 
@@ -59,6 +61,9 @@ skill support.
   last edit has no fresh `IMPROVED` verdict.
 - **Works on real apps.** Next.js (Turbopack and webpack) and Vite dev servers, saved logins, and
   recorded API responses replayed in every run.
+- **Agent-agnostic.** The engine is plain CLI scripts: drive it by hand, or point any agent that
+  reads `AGENTS.md` at this repository ([guide](docs/no-claude-code.md)). The Claude Code plugin
+  only adds the enforcement hooks on top.
 - **Prevention too.** `write-fast-react`: 13 rules aware of React Compiler, a review checklist and a
   lint step.
 
@@ -77,6 +82,19 @@ Then, in your React project with its dev server running, start `claude` and desc
 
 The skill measures, fixes one cause at a time and reports a before → after table with the verdict.
 Details: [Install locally](#install-locally-claude-code) · [Use it with Claude Code](#use-it-with-claude-code).
+
+**No Claude Code?** You do not need it — the engine is the same either way:
+
+- **By hand, terminal only:** clone, `npm run setup`, then
+  [the manual guide](docs/no-claude-code.md) walks the whole loop with the CLI (`detect-env` →
+  scenario → `measure` → `diagnose` → fix → `compare`).
+- **Another coding agent:** point it at [`AGENTS.md`](AGENTS.md) in this repository (or copy the
+  two `skills/` folders for an agentskills.io-compatible agent) and tell it to follow it in your
+  project. What you give up is only the Claude hooks that *enforce* the loop; the verdicts are
+  identical.
+
+Recorded before/after results on the demo app and on real apps:
+[case-studies.md](docs/case-studies.md).
 
 ## Result on the demo app
 
@@ -262,9 +280,12 @@ Existing `.react-perf/` folders and reports keep working.
 
 </details>
 
-**Other agents.** Any agent that loads Agent Skills: copy `skills/fix-rerenders/` and
+**Other agents, or no agent.** Any agent that loads Agent Skills: copy `skills/fix-rerenders/` and
 `skills/write-fast-react/` into the agent's skills folder (the second uses the first's scripts for
-its lint step). Agents without skill support: point them at [`AGENTS.md`](AGENTS.md).
+its lint step). Agents without skill support: point them at [`AGENTS.md`](AGENTS.md). And with no
+agent at all, the scripts are the whole product:
+[docs/no-claude-code.md](docs/no-claude-code.md) is the complete manual walkthrough, including
+what the Claude hooks add and what you lose without them.
 
 The engine uses the installed Google Chrome; pass `--chrome <path>` or set `CHROME_PATH` to use
 another build. If its two packages are missing, the skill's first step installs them.
@@ -316,7 +337,8 @@ npm run demo                 # terminal 1: the demo app on http://localhost:5173
 cd examples/demo-app && claude     # terminal 2, then: "Typing in the filter is slow. Fix it and prove it."
 ```
 
-The scripts also work by hand:
+The scripts also work by hand, with no agent at all — the full walkthrough (setup, scenario,
+auth, HAR replay, verdict table) is [docs/no-claude-code.md](docs/no-claude-code.md). The loop:
 
 ```bash
 S=skills/fix-rerenders/scripts
@@ -349,6 +371,22 @@ CPU PROFILE — step "type-query": 490.5 ms of main-thread time in one extra run
 ```
 
 </details>
+
+## How it compares
+
+These tools answer different questions, and the honest split is worth stating once:
+
+| Tool | Strongest at | Does not do |
+|---|---|---|
+| [react-scan](https://github.com/aidenybai/react-scan) | Live highlighting of renders in the browser as they happen, with no scenario to write; can scan a production site read-only | No measured before/after proof that a fix helped, and no diagnosis down to a fix line |
+| [why-did-you-render](https://github.com/welldone-software/why-did-you-render) | Why one specific component re-rendered: prop/state diffs in the console | Manual; no interaction timing, no root-cause ranking, no regression gate |
+| React DevTools Profiler | Native flamegraphs and render timings for a hand-driven session | Manual and unrepeatable as a CI verdict |
+| Production RUM (Sentry, Vercel Speed Insights, `web-vitals`) | Real-user INP/LCP field data from actual traffic | Cannot attribute a slow interaction to a component or a source line |
+| **render-doctor** | One interaction, measured repeatedly: why every render happened, the root cause by line, one fix at a time, and a statistical verdict (plus a visible-output check) on whether it worked | Development mode only; no field data; bundle size and LCP are out of scope |
+
+In short: if you want to *see* renders happen, react-scan is faster to start. If you want to know
+whether a change provably helped — and be stopped when it didn't — that is the question this tool
+exists to answer. Recorded runs of both kinds: [case-studies.md](docs/case-studies.md).
 
 ## What it finds
 
@@ -386,9 +424,9 @@ Every entry lists the evidence, the fix, and when not to apply it:
 | `evals/` | `claude plugin eval` suite: trigger, near-miss, discipline and behavior cases ([guide](evals/README.md)) |
 | `examples/` | Demo app with ten planted bugs, a reference fix and the demo scenario; `demo-app-react18/` serves the same app with React 18 |
 | `tests/` | Unit tests for the engine, hooks and the AGENTS.md generator (no browser needed) |
-| `docs/` | Architecture, design decisions, plan coverage |
-| `assets/` | Logo (`logo.svg`, the source of `.claude-plugin/icon.png`), the README result card and the GitHub social preview |
-| `tools/` | `build-agents-md` (generates `AGENTS.md`) and `render-assets` (renders the PNG assets from their SVG sources) |
+| `docs/` | Architecture, design decisions, the no-Claude manual guide, case studies, plan coverage |
+| `assets/` | Logo (`logo.svg`, the source of `.claude-plugin/icon.png`), the README result card, the demo GIF (`demo.gif`, regenerated by `tools/render-demo.py`) and the GitHub social preview |
+| `tools/` | `build-agents-md` (generates `AGENTS.md`), `render-assets` (renders the PNG assets from their SVG sources) and `render-demo` (renders the demo GIF) |
 | `AGENTS.md` | Generated from both skills, the fix catalog and the authoring rules (`npm run build:agents-md`) |
 
 ## Development
@@ -401,6 +439,7 @@ npm run selftest     # end-to-end checks against the demo
 npm run demo:react18      # the same demo on React 18, on :5174 (needs npm install --prefix examples/demo-app-react18)
 npm run selftest:react18  # the same checks on React 18
 npm run build:assets      # re-render .claude-plugin/icon.png and assets/social-preview.png from their SVGs
+python3 tools/render-demo.py  # re-render assets/demo.gif (needs Pillow)
 npm run validate     # claude plugin validate . --strict
 npm run evals        # trigger, negative and discipline evals (uses a model, costs tokens)
 ```
