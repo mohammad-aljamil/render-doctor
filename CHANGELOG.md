@@ -20,8 +20,8 @@ All notable changes to this project are documented here. The format follows
   the subagent `render-profiler` (was `react-perf-profiler`): `/render-doctor:fix-rerenders` instead
   of `/react-perf-agent:react-perf-fix`. The session folder `.react-perf/` and the report format are
   unchanged; reports written under the old name are still accepted. Reinstall the plugin under the
-  new name (`claude plugin install render-doctor@render-doctor`). Entries below use the names of
-  their time.
+  new name (`claude plugin install render-doctor@render-doctor`). Entries below have been
+  updated to the new names.
 
 ## [1.5.0] — 2026-12-10
 
@@ -135,7 +135,7 @@ All notable changes to this project are documented here. The format follows
   - `compare.mjs` says what would have counted when the verdict is NO-CHANGE;
   - SKILL.md: what to do when renders dropped and the interaction is still slow, formatting before
     measuring, keeping the first baseline, the metric names for the report.
-- `writing-performant-react`, rule 10: windowing is required for long lists also when no library may
+- `write-fast-react`, rule 10: windowing is required for long lists also when no library may
   be added, with a fixed-row-height recipe; `content-visibility` alone no longer counts. In a trial
   on one task, 0 of 3 agents windowed a 600-row list with the old text and 2 of 2 with the new one
   (144–152 renders and 36–39 ms React time per run instead of about 1,040 and 215–232 ms).
@@ -234,7 +234,7 @@ All notable changes to this project are documented here. The format follows
   to the components that scheduled it (`triggersPerRun`, `triggerRendersPerRun`, `triggerMsPerRun`).
   Root causes use that cost.
 - **Unstable prop kinds** (`unstablePropKinds`), with kind-specific actions in F1.
-- **`writing-performant-react` skill**: 13 authoring rules ranked by impact, React-Compiler-aware,
+- **`write-fast-react` skill**: 13 authoring rules ranked by impact, React-Compiler-aware,
   each mapped to the finding that measures it; a review checklist; a lint step through
   `static-check.mjs`; code for every rule in `references/rules.md`; 18 trigger queries and three
   plugin eval cases (`trigger-write-component`, `trigger-review-react-diff`,
@@ -338,7 +338,7 @@ All notable changes to this project are documented here. The format follows
   static-check, AGENTS.md generator.
 - Claude Code plugin eval suite (`evals/`): trigger, negative, discipline and a behavior case seeded
   with a real recorded baseline. skill-creator evals and 20 description-trigger queries in
-  `skills/react-perf-fix/evals/`.
+  `skills/fix-rerenders/evals/`.
 - `AGENTS.md` compiled from SKILL.md and the fix catalog (`tools/build-agents-md.mjs`, drift-checked).
 - CI workflow (unit tests on Node 20 and 22, collector reproducibility, plugin validation, end-to-end
   selftest with Chrome, manual model-graded evals), root `package.json` scripts, documentation in
@@ -353,7 +353,7 @@ All notable changes to this project are documented here. The format follows
   interaction findings; script locations drop query strings.
 - F11 (enable React Compiler) counts only avoidable-render symptoms.
 - SKILL.md rewritten around the full loop (detect → scenario → measure → diagnose → fix → prove).
-- `react-perf-profiler` subagent: `maxTurns`, rerun on noisy or inconclusive results, never rounds
+- `render-profiler` subagent: `maxTurns`, rerun on noisy or inconclusive results, never rounds
   a verdict up.
 - SKILL.md caps attempts: after three tries without IMPROVED on one finding, revert and report it.
 - `compare.mjs` exits 2 with a message on an unreadable or malformed report (missing config,
