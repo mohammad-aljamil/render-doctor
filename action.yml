@@ -1,8 +1,5 @@
 name: render-doctor PR check
-description: >-
-  Runtime React performance check for pull requests: runs a scripted journey in Chrome on the
-  base and on the PR, and reports what the PR did to it (renders, render time, INP, what the
-  user sees) with the components, causes and lines it introduced.
+description: Measure the same React journey on base and PR in Chrome and report render/INP regressions by component and line.
 author: render-doctor
 branding:
   icon: activity
