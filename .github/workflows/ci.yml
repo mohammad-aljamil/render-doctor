@@ -27,6 +27,7 @@ jobs:
     name: Unit tests (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node: [20, 22]
     steps:
@@ -34,6 +35,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: skills/fix-rerenders/scripts/package-lock.json
+      # The tests import the scripts package (source-map-js, playwright-core); a fresh
+      # checkout has no node_modules there, unlike a developer machine after `npm run setup`.
+      - run: npm ci --prefix skills/fix-rerenders/scripts
       - run: npm test
       - name: AGENTS.md matches SKILL.md
         run: npm run check:agents-md
