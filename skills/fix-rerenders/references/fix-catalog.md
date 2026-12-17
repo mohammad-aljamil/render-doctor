@@ -123,12 +123,35 @@ const href = useLocation({ select: (location) => location.href });
 // after: each item selects the one primitive it shows; only items whose flag flips re-render
 const active = useLocation({ select: (location) => location.pathname === item.url });
 ```
-- Select the primitive or the slice the component shows (a selector or `select` option, `useShallow`).
+- Select the primitive or the slice the component shows (a selector or `select` option).
   Keep the app's own predicate inside the selector (`select: (l) => isActive(l.href, item)`), so the
   behavior does not change.
 - Items rendered in a `.map()` cannot call a hook: extract the item into a module-scope component
   that takes the item as a prop and subscribes there.
 - Or move the subscription into the smallest component that needs the value.
+
+**Test the subscription, not the library name.** Write two steps: change something the reader
+doesn't display (e.g. an unread count), then change something it does (order quantity). Check the
+visible result of **both** writes, including the other subscriber, and diagnose each step separately.
+A real quantity change can legitimately reach every price row. An F3 cost on that step alone
+does not prove a subscription is too broad.
+
+- If the selected value really changed, narrow what is read (F3). If it is a **new reference with
+  the same content**, fix the snapshot, selector or reducer identity (F16). Shallow equality
+  cannot hide a real field change. The same distinction separates broad Context (F3) from F2.
+- For local state, identify the owner (F7) and any second write in an effect (F14). For an
+  external store, a query cache, an atom or a router, trace the subscription back to its writer.
+  Preserve loading, error and pending states the reader displays. Do not infer store ownership
+  from a hook's name or treat an unobservable value as equal.
+- With React Compiler, check the reader and its descendants separately: the compiler can reuse
+  all the children while the reader still runs. A render that saves no measurable work is not
+  a reason to rewrite a subscription.
+- `STATE & API` in the diagnosis groups fetch/XHR traffic and changed React readers by step.
+  It does not identify the writer or a cache key. For an unrelated refetch, inspect the
+  invalidation predicate and any loading flags the component reads. Check the old data while
+  refreshing, the new data on success and rollback on rejection. Never hide a required request
+  or a pending/error state to cut counts. For derived atoms, observables and signals, test the
+  actual fields the component reads; the absence of a parent render does not prove stale UI.
 
 ## F4 — Wasted render from parent (equal props)
 **Evidence:** `wasted-parent-render`: re-rendered only because the parent did.

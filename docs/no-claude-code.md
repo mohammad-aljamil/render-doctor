@@ -168,6 +168,9 @@ node "$SCRIPTS/measure.mjs" --url http://localhost:5173 \
 node "$SCRIPTS/compare.mjs" .render-doctor/before.json .render-doctor/after.json
 ```
 
+Add `--html .render-doctor/report.html` to `compare.mjs` for an offline report with expandable
+metric evidence and step and component breakdowns. It can contain page content; keep it local.
+
 `--expect-diff` stops after the warm-up run (`SAME CODE`, exit 1, nothing
 measured) when the page still runs the baseline's code — the dev server missed
 your edit; check its log and measure again.
@@ -177,7 +180,7 @@ your edit; check its log and measure again.
 | `IMPROVED` | 0 | Keep the change. `cp .render-doctor/after.json .render-doctor/before.json` — the first time, keep the original (`cp .render-doctor/before.json .render-doctor/first.json`) for the final report. |
 | `NO-CHANGE` | 1 | Revert the change (speculative memoization is clutter) and re-read the evidence. |
 | `REGRESSED` | 1 | Revert immediately. |
-| `INCONCLUSIVE` | 1 | Re-measure **both** sides with `--runs 10`, or follow the printed guidance for timing-only moves. |
+| `INCONCLUSIVE` | 1 | For uncertain behavior, resolve the snapshot or unstable result with a [scenario check](../skills/fix-rerenders/references/scenarios.md) first. For statistical uncertainty, re-measure **both** sides with `--runs 10` or follow the timing guidance. |
 | `BEHAVIOR-CHANGED` | 1 | The change alters what the user sees. Each `✗` line names the step and the difference. Fix the change, or revert it — re-measuring unchanged code cannot help. |
 | `INVALID` | 1 | Setup mismatch, page errors, or a broken measurement. Fix the cause, re-measure. |
 

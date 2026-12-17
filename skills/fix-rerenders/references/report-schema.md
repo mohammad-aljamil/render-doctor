@@ -18,6 +18,14 @@ All paths default to `.render-doctor/`. Every number is per run (median over run
   (median), sent to the live backend (the worst run) and in how many runs. compare.mjs warns when a
   side has live requests or the two sides differ in `replayed`. compare.mjs refuses a verdict when the two reports differ in `config.har.hash`.
   `config.appDir`: the app's folder relative to the monorepo root (`--app-dir`, or detected).
+- `networkByStep.<step>` counts observed page fetch/XHR traffic in measured runs, with or
+  without HAR replay. `requests`, `gets`, `httpErrors` (HTTP ≥400), `failed` (including
+  cancellations), `pending` (unfinished when capture stops) and `crossStep` (finished under
+  a later step label) are **means** across runs, including zeroes. `peakRequests` is the
+  maximum count in a run; `runsWithErrors` counts runs with an HTTP or transport error.
+  A request belongs to its starting step. A response can have an HTTP error and then fail in
+  transit; categories overlap. No URLs, headers, bodies or timing values are recorded by these
+  counters. They do not distinguish cache hits, retries, framework traffic or the caller.
 - `codeState`: `{ hash, files }` — a fingerprint of the project's source files as they were in the
   working tree before the first run (taken by `lib/code-state.mjs`): a hash of git's blob ids of the
   files, staged or not, untracked ones included, ignored ones excluded, computed through a temporary
@@ -136,10 +144,11 @@ All paths default to `.render-doctor/`. Every number is per run (median over run
   least 10 s). `lateRuns` counts the `no-commit` runs in which React rendered later, and `lateSteps`
   the steps its first commit fell into; measure.mjs and compare.mjs warn about them. Absent in older reports.
 - `behavior`: `{ version, samples[] }` — what the user sees at the end of every scenario step, recorded
-  in the runs that are not measured (each warm-up run and one extra run after the measured ones; with
-  `--warmup 0` two extra runs). `samples[i]`: `{ run, steps[] }`, and each step: `{ step, settled,
+  in the runs that are not measured (all warm-ups and at least one extra run, at least
+  `config.behaviorSamples` in total, default 2). `samples[i]`: `{ run, steps[] }`, and each step: `{ step, settled,
   unsettled? (why the page had not settled), url, title, focus, styles[], texts[], controls[],
-  truncated }` or `{ step, error }` when the snapshot could not be taken. `texts[]`: one string per
+  truncated, masked }` or `{ step, error }` when the snapshot could not be taken. `masked` counts
+  visible text runs replaced by placeholders under `config.dynamicText` CSS selectors. `texts[]`: one string per
   visible text in the viewport, `"<index into styles>\t<text>"`, in document order (text in one block
   with one style is one entry, at most 1500 entries of 160 characters). `styles[]`:
   `"color|background|font-size|font-weight|font-style|text-decoration|text-transform|opacity"`
@@ -152,7 +161,8 @@ All paths default to `.render-doctor/`. Every number is per run (median over run
 - `pageErrors[]`: uncaught page errors (first stack frames), HTTP ≥ 400 on the page load, and errors that
   React error boundaries or dev-server overlays only log (`console.error: …`); any entry makes
   compare.mjs return `invalid`.
-- `stepMetrics.<step>`: per-step `renders`, `selfMs`, `loafMs`, `inpMs` (median + samples).
+- `steps[]` includes explicit scenario steps even if no component committed. `stepMetrics.<step>`:
+  per-step `renders`, `selfMs`, `loafMs`, `inpMs` (median + samples).
 - `interactions[]`: slowest Event Timing entries with `input / proc / present` breakdown and `step`.
 - `loafScripts[]`: scripts most often responsible for long animation frames, with their steps.
 - `trace` (`--trace`; otherwise null): path of the Chrome trace, recorded in one extra run after the
@@ -167,6 +177,14 @@ All paths default to `.render-doctor/`. Every number is per run (median over run
   library or built-in. Times are of the profiled run, at the measured CPU throttling.
 
 ## findings.json (diagnose.mjs)
+`stateActivity[]` groups the network counters (`api`, null on older reports) with the most
+active observed readers in the same step. `readerCount` counts rows before the top-10 limit.
+Each reader has `component`, `kind` (state, store, context), `hook`, `changes` and `equal`.
+For hooks these are mean value changes and equal-content replacements per run. For context
+these count renders classified as context or unstable-context, and the unstable subset.
+Neither is a trace of setter calls. A request and a change in the same step do not prove a
+causal link. Use `--step <name>` to isolate a step and `check.*` to verify the result.
+
 `renderReport` (null for reports without `byStep`): `{ scope (interactions | step | load), steps[], score
 (0–100: floor of the share of the judged renders that were needed), label (good ≥ 75, needs work ≥ 50,
 critical), renders, needed, avoidable, unknown (only `children` changed and they differ or are too deep
@@ -201,6 +219,10 @@ A finding repeated at several creation sites of one component carries `duplicate
 that is printed, which lists the other sites in `alsoAt`).
 
 ## verdict.json (compare.mjs)
+`stateActivity: { before, after }` holds those step summaries for the dashboard. They are
+diagnostic only. A handled failure can be the point of a rollback test; a lower request count
+alone never proves a render improvement.
+
 `renderScore`: `{ before, after, change }`, each side `{ score, label, renders, avoidable, perRun }`
 (`perRun`: `{ min, max, samples }` of the per-run scores, or null) — shown, not judged (the gate
 judges `interactionRenders`); null when a report has no `byStep`. `change`: `{ diff, p, status
@@ -225,22 +247,22 @@ shift, cliffsDelta, p, status, needed? }, collectorOverheadMs: { before, after }
   or more React time are still `regressed`. A report without `judgedRenders` (1.5.0) or
   `avoidableRenders` is judged by the count alone.
 
-- `behavior`: `{ status (same | changed | skipped), allowed, reason?, steps, checkedSteps, samples:
+- `behavior`: `{ status (same | changed | uncertain | skipped), allowed, reason?, steps?, checkedSteps, samples?:
   { before, after }, differences[]: { step, kind (style | text | removed | added | control | url |
-  title | focus), count, message }, ignored[]: { step, what, count, example }, notes[] }` — the
-  visible-behavior check over the `behavior` snapshots of both reports. For every step, the first
-  sample of before is aligned with the first sample of after (longest common subsequence of the
-  texts, and of the controls by kind and name): a text with another style, a text that changed,
-  vanished or appeared, a control with another state, another URL, title or focused element is a
-  difference. Whatever differs between the samples of one side (by position or by text) is content
-  that changes by itself: it goes to `ignored[]` and a warning instead. A text pair that differs only
-  in a time of day or an age is a note. `skipped` (with `reason`): a report has no snapshots (an
-  older version), fewer than two usable samples, or the two ran different steps; it never blocks a
-  verdict.
+  title | focus), count, message }, ignored[]: { step, what, count, example }, maskedSteps[],
+  uncertain[]: { step, kind (unstable | incomplete), message, what?, side?, count? }, notes[] }`.
+  Align every sample to the first before snapshot by longest common subsequence of visible texts
+  and control names. Fixed times are compared like any other text. Only fields varying at the same
+  position on both sides with matching value sets or clock/ID patterns go to `ignored[]`.
+  One-sided variation, conflicting outcomes, inconsistent journeys, too few
+  samples, missing, unsettled or truncated captures go to `uncertain[]`. Any uncertainty demotes
+  a performance win to `inconclusive` (exit 1), even with `--allow-behavior-change`. A confirmed
+  difference has priority; both lists are preserved. `skipped` is for legacy reports without a
+  behavior field and does not block a verdict.
 - `behavior-changed` (exit 1): `behavior.status` is `changed` and `--allow-behavior-change` was not
   given. It outranks every performance verdict (`perfVerdict` keeps what the numbers alone say) and
   is outranked only by `invalid`. It is not `invalid` because measuring again cannot repair it: the
-  code has to change. With `--allow-behavior-change` the verdict is `perfVerdict`, `behavior.allowed`
+  code has to change. With `--allow-behavior-change` and no uncertainty the verdict is `perfVerdict`, `behavior.allowed`
   is true and the differences are kept; the Stop hook then lets an `improved` verdict pass and shows
   the differences to the user.
 

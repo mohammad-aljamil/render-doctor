@@ -57,8 +57,9 @@ const guidance = {
   'behavior-changed': 'The last change alters what the user sees, so it is not a performance fix: make it keep the visible output (or revert it), re-measure and compare again. Only if the user asked for that visible change, run compare.mjs again with --allow-behavior-change and tell them what changed.',
 };
 // The visible differences a verdict lists ("after toggle-theme: 33 visible texts: color … → …").
-const visibleChanges = (v, max = 3) => {
-  const list = Array.isArray(v.behavior?.differences) ? v.behavior.differences.filter((d) => d && typeof d.message === 'string') : [];
+const visibleChanges = (v, field = 'differences', max = 3) => {
+  const items = v.behavior?.[field];
+  const list = Array.isArray(items) ? items.filter((d) => d && typeof d.message === 'string') : [];
   const lines = list.slice(0, max).map((d) => `after ${d.step}: ${d.message}`);
   return lines.length ? lines.join(' | ') + (list.length > max ? ` | and ${list.length - max} more` : '') : '';
 };
@@ -102,6 +103,11 @@ function unproven() {
     let file = 'a source file';
     try { file = JSON.parse(readFileSync(lastEditPath, 'utf8')).file || file; } catch { /* name is cosmetic */ }
     return `${file} was edited after the last measurement. Re-measure (after.json) and re-run compare.mjs so the verdict covers the final code.`;
+  }
+  if ((v.verdict === 'inconclusive' || v.verdict === 'improved') &&
+      (v.behavior?.status === 'uncertain' || v.behavior?.uncertain?.length)) {
+    const runs = v.perfVerdict === 'inconclusive' ? ' with --runs 10 (performance is also inconclusive)' : '';
+    return `Visible behavior is uncertain (${visibleChanges(v, 'uncertain') || 'incomplete snapshots'}). Resolve capture issues or assert the intended result with check.text or check.visible, then re-measure BOTH sides${runs} and compare again.`;
   }
   if (v.verdict !== 'improved') {
     const seen = v.verdict === 'behavior-changed' ? visibleChanges(v) : '';

@@ -102,6 +102,20 @@ test('NO-CHANGE: says what did not move, and that no finding changed', () => {
   assert.match(md, /No finding was introduced, resolved or made worse \(1 on head, 1 on base\)\./);
 });
 
+test('INCONCLUSIVE: uncertain output explains the step without prescribing extra timing runs', () => {
+  const verdict = { verdict: 'inconclusive', perfVerdict: 'improved', behavior: { status: 'uncertain',
+    uncertain: [{ step: 'save', message: 'after alternated between Saved and <Failed> @someone' }] } };
+  const pr = result(verdict);
+  const md = renderSummary(pr);
+  assert.match(evidenceLine(pr), /visible behavior.*save/i);
+  assert.match(md, /save.*Saved.*\\<Failed\\>/);
+  assert.doesNotMatch(md, /@someone|more runs/i);
+  assert.match(md, /check\.text/);
+  const both = renderSummary(result({ ...verdict, perfVerdict: 'inconclusive' }));
+  assert.match(both, /more runs/i);
+  assert.match(both, /check\.text/);
+});
+
 test('INCONCLUSIVE: names the metric that moved without proof', () => {
   const noisy = { ...FAST, interactionSelfMs: metric([19, 45, 22, 60, 30]) };
   const verdict = gate(report({ metrics: FAST }), report({ metrics: noisy }));

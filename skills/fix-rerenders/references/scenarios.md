@@ -128,7 +128,7 @@ export default async function ({ page, step, check }) {
   the end of a step, where they double as the wait for the step's result.
 - Validate them with `--dry-run` like selectors.
 
-**2. The visible-behavior check.** In the two runs that are not measured (the warm-up and one extra
+**2. The visible-behavior check.** In the unmeasured snapshot runs (by default the warm-up and one extra
 run after the measured ones), `measure.mjs` records what the user sees at the end of every step,
 after the page settled (React idle, no CSS transition running, no fetch in flight, DOM quiet for
 400 ms):
@@ -141,15 +141,55 @@ after the page settled (React idle, no CSS transition running, no fetch in fligh
 `compare.mjs` compares that between before and after and answers a difference with
 `BEHAVIOR-CHANGED`, naming the step and the texts. It compares what is seen, not the DOM: wrappers,
 `display: contents`, a CSS variable instead of an inline style, state moved to another component and
-a virtualized list (only rows in the viewport count) are the same output. Text that differs between
-the two samples of one side (a clock, a random id, a toast that is sometimes there) is left out and
-named in a warning; a time of day or an age (`10:42`, `3 min ago`) that differs between the sides is
-read as a clock.
+a virtualized list (only rows in the viewport count) are the same output.
+
+If a field varies in the same place on both sides with the same observed values or matching
+clock/ID patterns, the check warns and ignores that field. If it varies on only one side
+(`Saved` in one run, `Failed` in another), or the sets of outcomes conflict, a
+performance win becomes `INCONCLUSIVE`. Missing, unsettled and truncated snapshots can also block
+a win. Fix the step's assertion or data first. `--behavior-samples 4` on both measurements requests
+at least four samples, counting warm-ups and always taking at least one after the measured runs.
+More samples improve the chance of observing a rare failure; `check.*` still runs in **every** run.
+
+Stable time strings count: changing a booking from `09:00` to `10:00` is a real difference. For an
+unrelated live clock that may tick only once between measurements, declare a narrow CSS selector in
+the scenario **before** measuring the baseline:
+
+```js
+export const dynamicText = ['[data-testid="live-clock"]'];
+```
+
+The recorder replaces visible text under matching elements with a placeholder. It still compares
+text presence and styles, adjacent content, control states and focus. Masked steps are reported.
+The selectors do not change the quiet-window test. Freeze a continuously updating timer in
+the test fixture if it prevents the page from settling. For a truncated capture (over 1500 text
+runs or 400 controls), use a smaller viewport or narrower scenario and remeasure both sides.
+This is not a privacy filter: control names or the title can still contain the text. Never select
+an entire app, a result you are testing or an error message. Changing the selectors requires a new
+baseline, just like changing a scenario step.
 
 What it cannot see, and a `check` must cover: layout and positions, canvas and SVG drawing,
 pseudo-element content, iframes, anything below the fold, and anything that is only wrong *during*
 a step. If a step ends while its result is still on its way (a debounced search), the snapshot shows
 the old state on both sides: end the step with a `check` that waits for the result.
+
+## Server state and optimistic updates
+
+Use a controlled test backend or Playwright routes that reset for each run. Exercise a cold
+load, a background refresh of an unrelated resource, and both successful and rejected writes.
+Do not use live production mutations. If the scenario installs routes before the first click,
+start the request from that click, not from a mount that has already run.
+
+- Hold a response with a promise. While the write is pending, check the optimistic value
+  **and** the saving state. Release the response in `finally` before ending the step.
+- On success, check a server-only value (e.g. revision), not just the optimistic quantity.
+  On rejection, check the error and rollback to the last confirmed value. Dismiss the error
+  and verify the data is still correct. The settled snapshots alone miss these transient states.
+- Count which endpoints were called in the fixture. `State & API` shows the volume of fetch/XHR
+  activity and state readers by step, not the cache key, request contents, or who triggered it.
+  A broad invalidation, background poll and retry can look alike. Verify the writer in source.
+- A signal can update displayed text without rerunning the surrounding component. Always check
+  the displayed value, including when React recorded zero updates for that reader.
 
 ## Navigation: stay in one document
 The recorder is a script inside the page, so a new document starts a new recording: what happened

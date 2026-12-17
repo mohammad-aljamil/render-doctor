@@ -608,6 +608,57 @@ test('the same visible output keeps IMPROVED and says what was checked', () => {
   assert.match(r.stdout, /Visible behavior: the same at the end of all 2 steps/);
 });
 
+test('a flaky result blocks a win, even when a separate visible change is allowed', () => {
+  const before = withBehavior(fewerRenders.before, seen(DARK));
+  const flaky = seen(DARK);
+  flaky.samples[1].steps[0].texts = ['0\tFailed', '0\tItem 1', '0\tItem 2'];
+  const after = withBehavior(fewerRenders.after, flaky);
+  const r = compare(before, after);
+  assert.equal(r.code, 1);
+  assert.equal(r.verdict.verdict, 'inconclusive');
+  assert.equal(r.verdict.perfVerdict, 'improved');
+  assert.equal(r.verdict.evidence, null);
+  assert.match(r.stdout, /Visible behavior: UNCERTAIN/);
+  assert.match(r.stdout, /load.*Failed/);
+  assert.match(r.stdout, /check\.text/);
+  assert.equal(compare(after, before).verdict.verdict, 'regressed');
+  assert.equal(compare(before, withBehavior(fewerRenders.before, flaky)).verdict.verdict, 'no-change');
+  for (const sample of flaky.samples) sample.steps[1].styles = [LIGHT];
+  assert.equal(compare(before, after).verdict.verdict, 'behavior-changed');
+  const allowed = compare(before, after, ['--allow-behavior-change']);
+  assert.equal(allowed.verdict.verdict, 'inconclusive');
+  assert.equal(allowed.verdict.behavior.status, 'changed');
+  assert.ok(allowed.verdict.behavior.uncertain.length);
+});
+
+test('different dynamic text declarations make the comparison invalid', () => {
+  const r = compare(withBehavior(fewerRenders.before, seen(DARK)),
+    withBehavior(fewerRenders.after, seen(DARK), { config: { dynamicText: ['time'] } }));
+  assert.equal(r.verdict.verdict, 'invalid');
+  assert.match(r.stdout, /dynamicText/);
+});
+
+test('a different requested behavior sample count requires a matching baseline', () => {
+  const r = compare(withBehavior(fewerRenders.before, seen(DARK), { config: { behaviorSamples: 2 } }),
+    withBehavior(fewerRenders.after, seen(DARK, 4), { config: { behaviorSamples: 4 } }));
+  assert.equal(r.verdict.verdict, 'invalid');
+  assert.match(r.stdout, /behavior samples/);
+});
+
+test('--html writes an offline report for a failed verdict without changing the exit status', () => {
+  const path = join(tmp(), 'nested', 'report.html');
+  const r = compare(withBehavior(fewerRenders.before, seen(DARK)), withBehavior(fewerRenders.after, seen(LIGHT)), ['--html', path]);
+  assert.equal(r.code, 1);
+  assert.equal(r.verdict.verdict, 'behavior-changed');
+  assert.match(readFileSync(path, 'utf8'), /BEHAVIOR-CHANGED/i);
+  assert.equal(compare(report(), report(), ['--html']).code, 2);
+  const dir = tmp();
+  const before = writeJson(dir, 'before.json', report());
+  const after = writeJson(dir, 'after.json', report());
+  assert.equal(runScript('compare.mjs', [before, after, '--html', after]).code, 2);
+  assert.equal(JSON.parse(readFileSync(after, 'utf8')).tool, 'render-doctor');
+});
+
 test('--allow-behavior-change: an intended visible change keeps the performance verdict and is recorded with what changed', () => {
   const r = compare(withBehavior(fewerRenders.before, seen(DARK)), withBehavior(fewerRenders.after, seen(LIGHT)), ['--allow-behavior-change']);
   assert.equal(r.code, 0, r.stdout);
@@ -629,8 +680,8 @@ test('reports without behavior snapshots (older versions) are compared as before
   assert.equal(mixed.verdict.verdict, 'improved');
   assert.match(mixed.stdout, /Visible-behavior check skipped: before has no behavior snapshots/);
   const single = compare(withBehavior(fewerRenders.before, seen(DARK)), withBehavior(fewerRenders.after, seen(LIGHT, 1)));
-  assert.equal(single.verdict.verdict, 'improved');
-  assert.match(single.stdout, /Visible-behavior check skipped: after has 1 usable behavior snapshot/);
+  assert.equal(single.verdict.verdict, 'inconclusive');
+  assert.match(single.stdout, /after has 1 usable behavior snapshot/);
 });
 
 test('a visible change outranks NO-CHANGE and REGRESSED; INVALID stays INVALID', () => {

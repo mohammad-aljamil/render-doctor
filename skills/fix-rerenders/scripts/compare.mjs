@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Statistical before/after gate.
 //   node compare.mjs .render-doctor/before.json .render-doctor/after.json [--min-effect 5] [--alpha 0.05]
-//        [--out verdict.json] [--allow-mismatch] [--trust-timings] [--allow-behavior-change]
+//        [--out verdict.json] [--html report.html] [--allow-mismatch] [--trust-timings] [--allow-behavior-change]
 // Exit code: 0 = improved with no significant regression and the same visible behavior,
 // 1 = no change / regressed / inconclusive / behavior changed / invalid, 2 = usage error.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,12 +12,15 @@ import { servedCheck } from './lib/served.mjs';
 import { renderReport, scoreLine } from './lib/render-report.mjs';
 import { controlDrift } from './lib/drift.mjs';
 import { compareBehavior, describeDifference } from './lib/behavior.mjs';
+import { renderHtmlReport } from './lib/html-report.mjs';
+import { writeHtml } from './lib/write-html.mjs';
+import { stateActivity } from './lib/state-activity.mjs';
 
 const argv = process.argv.slice(2);
 const FLAGS = new Set(['--allow-mismatch', '--trust-timings', '--allow-behavior-change']);
 const files = argv.filter((a, i) => !a.startsWith('--') && !(argv[i - 1]?.startsWith('--') && !FLAGS.has(argv[i - 1])));
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-if (files.length < 2) { console.error('Usage: node compare.mjs <before.json> <after.json> [--min-effect 5] [--min-timing-effect 10] [--alpha 0.05] [--out verdict.json] [--allow-mismatch] [--trust-timings] [--allow-behavior-change]'); process.exit(2); }
+if (files.length < 2) { console.error('Usage: node compare.mjs <before.json> <after.json> [--min-effect 5] [--min-timing-effect 10] [--alpha 0.05] [--out verdict.json] [--html report.html] [--allow-mismatch] [--trust-timings] [--allow-behavior-change]'); process.exit(2); }
 const load = (f) => {
   let r;
   try { r = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { console.error(`Cannot read report ${f}: ${e.message}`); process.exit(2); }
@@ -40,6 +43,11 @@ const TRUST_TIMINGS = argv.includes('--trust-timings');
 // bug such as lost focus). Recorded in the verdict; the Stop hook tells the user.
 const ALLOW_BEHAVIOR = argv.includes('--allow-behavior-change');
 const outPath = opt('--out', resolve(dirname(files[1]), 'verdict.json'));
+const htmlPath = opt('--html', null);
+if (argv.includes('--html') && (!htmlPath || htmlPath.startsWith('--') || !/\.html?$/i.test(htmlPath) ||
+  [outPath, ...files].some((file) => resolve(file) === resolve(htmlPath)))) {
+  console.error('--html needs a separate .html output file.'); process.exit(2);
+}
 if (!(MIN_EFFECT >= 0) || !(MIN_TIMING_EFFECT >= 0) || !(ALPHA > 0 && ALPHA < 1)) { console.error('--min-effect and --min-timing-effect must be >= 0 and --alpha in (0, 1).'); process.exit(2); }
 
 const warnings = [];
@@ -49,6 +57,8 @@ const mismatches = [];
 const same = (label, a, b) => { if (a !== undefined && b !== undefined && a !== b) mismatches.push(`${label} differs (${a} → ${b})`); };
 same('scenario file', before.config.scenario, after.config.scenario);
 same('scenario content (the file or a local file it imports; hash)', before.config.scenarioHash, after.config.scenarioHash);
+same('dynamicText', JSON.stringify(before.config.dynamicText ?? []), JSON.stringify(after.config.dynamicText ?? []));
+same('behavior samples', before.config.behaviorSamples ?? 2, after.config.behaviorSamples ?? 2);
 same('CPU throttle', before.config.cpu, after.config.cpu);
 same('URL', before.config.url, after.config.url);
 same('path', before.config.path, after.config.path);
@@ -289,19 +299,22 @@ const perfVerdict = invalid ? 'invalid'
 const behavior = { ...compareBehavior(before.behavior, after.behavior), allowed: ALLOW_BEHAVIOR };
 const behaviorChanged = behavior.status === 'changed';
 const behaviorLines = behavior.differences.map(describeDifference);
-const verdict = !invalid && behaviorChanged && !ALLOW_BEHAVIOR ? 'behavior-changed' : perfVerdict;
+const uncertainWin = behavior.uncertain.length > 0 && perfVerdict === 'improved';
+const verdict = !invalid && behaviorChanged && !ALLOW_BEHAVIOR ? 'behavior-changed'
+  : uncertainWin ? 'inconclusive' : perfVerdict;
 if (behaviorChanged && ALLOW_BEHAVIOR)
   warnings.push(`The visible output changed (allowed by --allow-behavior-change): ${behaviorLines.slice(0, 3).join(' | ')}${behaviorLines.length > 3 ? ` | and ${behaviorLines.length - 3} more` : ''}. Tell the user what changed.`);
 for (const g of behavior.ignored)
-  warnings.push(`Visible-behavior check, after ${g.step}: ${g.count} ${g.what}${g.count === 1 ? '' : 's'} differed between runs of the SAME code (${g.example}) and ${g.count === 1 ? 'was' : 'were'} left out: content that changes by itself (a clock, a random id, an animation, data the runs added).`);
+  warnings.push(`Visible-behavior check, after ${g.step}: ${g.count} ${g.what}${g.count === 1 ? '' : 's'} differed between runs of the SAME code on both sides (${g.example}) and ${g.count === 1 ? 'was' : 'were'} left out.`);
+if (behavior.maskedSteps.length) warnings.push(`Scenario dynamicText masked text in: ${behavior.maskedSteps.join(', ')}. Its presence and styles were still checked.`);
 for (const note of behavior.notes) warnings.push(`Visible-behavior check, ${note}`);
 // What the verdict rests on, strongest first.
 const evidence = verdict !== 'improved' && verdict !== 'regressed' ? null
   : (verdict === 'improved' ? wins : losses).some((r) => COUNTS.has(r.metric)) ? 'render-count'
     : (verdict === 'improved' ? wins : losses).some((r) => !BROWSER.has(r.metric)) ? 'react-render-time' : 'browser-timings';
-if (verdict === 'inconclusive' && unsure.length)
+if (perfVerdict === 'inconclusive' && unsure.length)
   warnings.push(`Visible but not significant change on ${unsure.map((r) => r.metric).join(', ')}. Re-measure BOTH sides with --runs 10 before deciding.`);
-if (verdict === 'inconclusive' || verdict === 'no-change') {
+if (perfVerdict === 'inconclusive' || verdict === 'no-change') {
   // A loss beyond the noise outweighs any timing win next to it, so it decides the wording.
   const gotWorse = worse.some((r) => BROWSER.has(r.metric)) || bigLoss.length > 0;
   if (!TRUST_TIMINGS && (timingOnlyWin || gotWorse)) {
@@ -348,12 +361,23 @@ const out = { verdict, perfVerdict, before: resolve(files[0]), after: resolve(fi
   // The source code the after report measured (lib/code-state.mjs): the Stop hook compares it
   // with the code at the end, so an edit the hooks could not see still voids the proof.
   codeState: after.codeState || null,
+  // Observations only: a request, failure or rollback can be the point of the scenario.
+  stateActivity: { before: stateActivity(before), after: stateActivity(after) },
   mismatches, broken, warnings, evidence, behavior, trustTimings: TRUST_TIMINGS, sameCodeCheck, sameCodeReason: sameCode.reason, machineDrift, controlDrift: control, renderScore, metrics: rows, collectorOverheadMs: overhead, steps: stepRows, components: compDeltas.slice(0, 20), createdAt: new Date().toISOString() };
+if (htmlPath) {
+  try {
+    writeHtml(htmlPath, renderHtmlReport(out));
+  } catch (e) {
+    console.error(`Cannot write --html ${htmlPath}: ${e.message}`);
+    process.exit(2);
+  }
+}
 ensureOutDir(resolve(outPath));
 writeFileSync(outPath, JSON.stringify(out, null, 1));
 
 const icon = { better: '✅', worse: '❌', same: '·', 'better?': '~', 'worse?': '~' };
 console.log(`VERDICT: ${verdict.toUpperCase()}   (→ ${outPath})`);
+if (htmlPath) console.log(`HTML report: ${htmlPath}`);
 if (verdict === 'behavior-changed') {
   console.log(`The change alters what the user sees (the numbers alone would read ${perfVerdict.toUpperCase()}). Captured at the end of each step, in the runs that are not measured:`);
   for (const line of behaviorLines.slice(0, 12)) console.log(`  ✗ ${line}`);
@@ -378,8 +402,14 @@ console.log(control
   ? `Unchanged components: ${control.components} components with the same render count took ${Math.abs(control.pct) < 0.5 ? 'the same render time' : `${Math.abs(control.pct)}% ${control.pct > 0 ? 'more' : 'less'} render time`} in after${Math.abs(control.pct) < 0.5 ? '' : ' (drift, not the change); timings are judged beyond it'}.`
   : 'Unchanged components: fewer than 5 components rendered equally often on both sides, so render time has no internal control.');
 console.log(behavior.status === 'skipped' ? `Visible-behavior check skipped: ${behavior.reason}. Nothing checked that the page still shows the same; verify the changed UI yourself.`
+  : behavior.status === 'uncertain' ? 'Visible behavior: UNCERTAIN. The snapshots do not prove the page stayed the same.'
   : behavior.status === 'same' ? `Visible behavior: the same at the end of ${behavior.checkedSteps === behavior.steps ? `all ${behavior.steps}` : `${behavior.checkedSteps} of ${behavior.steps}`} steps (visible text and its styles, form state, focus, URL; ${behavior.samples.before} and ${behavior.samples.after} snapshots).`
     : `Visible behavior: CHANGED at the end of ${[...new Set(behavior.differences.map((d) => d.step))].map((st) => `"${st}"`).join(', ')}${ALLOW_BEHAVIOR ? ' (allowed by --allow-behavior-change)' : ''}.`);
+if (behavior.uncertain.length) {
+  for (const item of behavior.uncertain.slice(0, 8)) console.log(`  ? ${describeDifference(item)}`);
+  if (behavior.uncertain.length > 8) console.log(`  … and ${behavior.uncertain.length - 8} more (verdict.json: behavior.uncertain)`);
+  console.log('Resolve incomplete snapshots or unstable results first. Assert the expected result with check.text or check.visible, replay changing data with --har or mark unrelated live clocks with dynamicText, then measure both sides again.');
+}
 if (sameCodeCheck === 'skipped') {
   console.log(`Same-code check skipped: ${sameCode.message}. Make sure the dev server reloaded your edit before trusting this verdict.`);
 }

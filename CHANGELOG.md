@@ -7,6 +7,25 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **State & API** in the diagnosis and offline dashboard: per-step fetch/XHR counts, HTTP
+  errors, transport failures and pending requests next to observed hook changes and context
+  renders. Counts include steps without a React commit, collect no request payloads or URLs,
+  and never change the performance decision.
+- Chrome integration cases for Jotai, MobX, Signals, TanStack Query and SWR, including
+  targeted cache invalidation, optimistic updates, HTTP 409 rollback and explicit revalidation.
+- `npm run selftest:state` exercises React state, reducer bailouts, Context, external snapshots,
+  Zustand, Redux Toolkit / React Redux and real React Compiler builds in Chrome. The CI job
+  checks the named diagnosis, necessary and unnecessary updates, visible output and comparison
+  verdicts, then archives a combined interactive report for the fixture.
+- `npm run audit -- --url … --scenario …` measures and diagnoses a journey in one offline
+  `report.html`, with optional comparison via `--baseline`. Standalone `compare.mjs` accepts
+  `--html <file.html>`.
+- `npm run report -- <audit directories or verdicts and diagnoses>` combines multiple cases into
+  a single interactive HTML file with step charts, searchable components, before/after diagnoses,
+  visible differences, statistical evidence and per-case printing. No web server or network needed.
+- `--behavior-samples N` captures at least N unmeasured samples per step. Scenarios can mark
+  known live text with `export const dynamicText = ['.live-clock']`; styling and controls still count.
+- Chrome smoke test for legacy React 17.0.2 alongside the full React 18 and 19 selftests.
 - **Brand assets.** A new logo (`assets/logo.svg`) replaces the plugin icon that used the React
   logo; `.claude-plugin/icon.png` is rendered from it. Also a README result card
   (`assets/results.svg`) and a GitHub social preview (`assets/social-preview.png`).
@@ -34,6 +53,10 @@ All notable changes to this project are documented here. The format follows
   different question, and none of them carries a measured before/after verdict.
 
 ### Fixed
+- Fixed appointment times are no longer mistaken for live clocks. The visible check aligns all
+  samples by position so a changing label cannot silence a stable change to its namesake. An
+  intermittent result on only one side, or incomplete snapshot coverage, now blocks a win with
+  `INCONCLUSIVE`. CLI, PR summaries and Stop guidance identify the affected step.
 - **CI unit job installs the engine's packages.** `.github/workflows/ci.yml` ran `npm test`
   without `npm ci --prefix skills/fix-rerenders/scripts`, so on a fresh runner the symbolicate
   and hook-call tests died with `ERR_MODULE_NOT_FOUND: source-map-js` and the auth test saw

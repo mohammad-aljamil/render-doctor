@@ -177,9 +177,8 @@ rows; 400 is enough to dominate under 4× throttling and keeps runs fast).
 
 ## Known limitations
 
-- Verified end to end on React 19 and React 18.3 (development builds) in Chrome only. React 17 is
-  handled by the same code paths as 18 (`_debugSource`, lane layout, hook shapes) but has no
-  end-to-end test.
+- Full end-to-end demo on React 19 and React 18.3 (development builds) in Chrome only.
+  React 17.0.2 has narrower smoke coverage for a legacy root, a click, its renders and snapshots.
 - Hook names need React's hook inspection to line up with the hook list; when it does not, findings
   name hooks by position ("hook #i") and the call site is not shown. Effect re-runs (F15) are
   counted but their cost is not timed: effect bodies run outside render.

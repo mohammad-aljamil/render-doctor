@@ -189,11 +189,15 @@ the workflow. The `env:` values the workflow sets itself stay, because an app ma
 | `no-change` | Nothing that can carry a verdict moved enough (render counts 5%, React render time 10% beyond drift). | no |
 | `regressed` | A carrying metric got significantly worse. | **yes** |
 | `behavior-changed` | The page shows something else at the end of a step. Outranks every number. | **yes** |
-| `inconclusive` | Something moved visibly without proof. Re-run, or raise `runs`. | no |
+| `inconclusive` | An apparent win has uncertain visible behavior, or the metrics lack proof. Resolve the named step before raising `runs`. | no |
 | `invalid` | The two sides cannot be compared: the page threw an error, a side recorded nothing, the setup differs. | no |
 | `same-code` | The browser received byte-identical code from base and head: the PR does not touch this page. Head is not measured; no comment is posted (an earlier one is corrected). | no |
 | `error` | The check could not run: install, dev server or scenario failed, on the side named. | **always** |
 
+- **Uncertain visible behavior.** One-sided variation (such as a save that sometimes fails) or
+  incomplete snapshots can prevent an `improved` verdict. `--allow-behavior-change` does not
+  override uncertainty. Set `fail-on: regressed,behavior-changed,inconclusive` to also block
+  inconclusive results, including those caused by timing noise.
 - **`behavior-changed` on purpose.** A PR that is meant to change what the journey shows fails this
   check, correctly: it says what changed. Either merge with the failure acknowledged, or pass
   `compare-args: --allow-behavior-change` for that PR (the differences are still listed).

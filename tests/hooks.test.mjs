@@ -134,11 +134,23 @@ test('Stop: an IMPROVED verdict over different code, or with the check skipped, 
 
 // ---------- Stop: a change that alters what the user sees ----------
 const DIFF = [{ step: 'toggle-theme', kind: 'style', count: 27, message: '27 visible texts: color rgb(238, 238, 238) → rgb(17, 17, 17) (e.g. "Item 0", "Item 1", "Item 2")' }];
-const behaviorVerdict = (verdict, behavior) => {
+const behaviorVerdict = (verdict, behavior, perfVerdict) => {
   const { cwd, d } = session();
-  writeFileSync(join(d, 'verdict.json'), JSON.stringify({ verdict, after: join(d, 'after.json'), mismatches: [], sameCodeCheck: 'different', behavior }));
+  writeFileSync(join(d, 'verdict.json'), JSON.stringify({ verdict, perfVerdict, after: join(d, 'after.json'), mismatches: [], sameCodeCheck: 'different', behavior }));
   return hook('require-verdict.mjs', { cwd });
 };
+
+test('Stop: uncertain behavior needs a scenario check, not more timing runs or an override', () => {
+  const uncertain = [{ step: 'save', message: 'after alternated between Saved and Failed' }];
+  for (const verdict of ['inconclusive', 'improved']) {
+    const r = behaviorVerdict(verdict, { status: 'uncertain', allowed: true, uncertain });
+    assert.equal(r.out.decision, 'block');
+    assert.match(r.out.reason, /save.*Failed.*check\.text/);
+    assert.doesNotMatch(r.out.reason, /--runs 10/);
+  }
+  const both = behaviorVerdict('inconclusive', { status: 'uncertain', uncertain }, 'inconclusive');
+  assert.match(both.out.reason, /check\.text.*--runs 10/);
+});
 
 test('Stop: a BEHAVIOR-CHANGED verdict blocks and tells the agent which step shows what', () => {
   const r = behaviorVerdict('behavior-changed', { status: 'changed', allowed: false, differences: DIFF });

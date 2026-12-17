@@ -124,10 +124,11 @@ node "$SCRIPTS/measure.mjs" --url http://localhost:5173 --scenario .render-docto
   that work is in `load`. It waits 5 s × `--cpu` (at least 10 s) for React's first commit; a warning
   that React rendered nothing in that time means a late hydration ended up inside a step: raise
   `--ready-timeout <ms>` (or pass `--ready-timeout 0` when the scenario itself mounts React).
-- Besides the measured runs there is the warm-up and one extra run at the end. In those two,
+- By default, besides the measured runs there is the warm-up and one extra run at the end. In those two,
   `measure.mjs` records what the user sees at the end of every step (visible text and its styles,
   form state, focus, URL), after the page has settled; `compare.mjs` uses it in section 6. The
-  measured runs are untouched by it.
+  measured runs are untouched by it. For intermittent outcomes, `--behavior-samples 4` takes
+  at least four unmeasured samples per step. Use the same setting on both sides.
 - Read the **WARNINGS** lines. Production build, zero commits, no interactions recorded, noisy metrics
   or page errors must be fixed before continuing. A warning about renders without a source location
   or about React's element-stack limit cannot be fixed: it tells you which numbers to trust (render
@@ -244,6 +245,8 @@ node "$SCRIPTS/compare.mjs" .render-doctor/before.json .render-doctor/after.json
 
 `--expect-diff` stops after the warm-up run with `SAME CODE` (exit 1, nothing measured) when the page
 still runs the baseline's code: the dev server has not picked up your edit. Check its log and measure again.
+For a local, expandable report, add `--html .render-doctor/report.html` to `compare.mjs`.
+Keep it private like the JSON reports: it can show data from the page.
 
 The gate uses the **interaction** metrics (everything after the initial load) as primary, so mount cost
 does not hide or fake a win; totals are secondary, plus a per-step and per-component table.
@@ -253,7 +256,7 @@ does not hide or fake a win; totals are secondary, plus a per-step and per-compo
 | `IMPROVED` | 0 | Keep the change. `cp .render-doctor/after.json .render-doctor/before.json` — it is the new baseline (the first time, keep the original: `cp .render-doctor/before.json .render-doctor/first.json`, for the final report). |
 | `NO-CHANGE` | 1 | Revert the change (speculative memoization is clutter) and re-read the evidence. If the warning says only browser timings moved, within their noise, and the fix targets INP itself (F8–F10), follow it (`--trust-timings` on a careful back-to-back measurement). |
 | `REGRESSED` | 1 | Revert immediately. |
-| `INCONCLUSIVE` | 1 | A metric that can carry the verdict moved but not significantly: re-measure BOTH sides with `--runs 10`. Or a browser timing moved far beyond its noise (50%+) with no render or React-time change: do what the warning says. |
+| `INCONCLUSIVE` | 1 | For uncertain visible behavior, fix the named snapshot or flaky step first (see below). For a non-significant metric change, re-measure BOTH sides with `--runs 10`. For a large browser-only move, follow the warning. |
 | `BEHAVIOR-CHANGED` | 1 | The change alters what the user sees, whatever the numbers say (they are printed too). Each `✗` line names the step and the difference (`after toggle-theme: 27 visible texts: color rgb(238, 238, 238) → rgb(17, 17, 17)`). Fix the change so the output is the same again, or revert it; re-measure. Measuring again without changing the code cannot help. |
 | `INVALID` | 1 | Page errors, a setup mismatch (scenario, CPU, URL, viewport, build), a broken measurement (nothing rendered), or an after run that was served the same code as before (the dev server missed your edit: check its log, wait, re-measure). Fix the cause, re-measure. Re-measure once first if it may be an HMR race. |
 
@@ -263,12 +266,17 @@ does not hide or fake a win; totals are secondary, plus a per-step and per-compo
 **Visible behavior.** The `Visible behavior:` line says what was compared: at the end of every step,
 the visible text in the viewport with its color, background, font and decoration, form values and
 checked / selected / expanded state, the focused element and the URL. Structure is not compared, so
-wrappers, CSS variables, moved state and a virtualized list do not trip it; content that differs
-between two runs of the same code (a clock, a random id, an animation) is left out and named in a
-warning. A `BEHAVIOR-CHANGED` verdict is a bug in your change until shown otherwise: read the `✗`
+wrappers, CSS variables, moved state and a virtualized list do not trip it. Only fields that vary
+at the same position on **both** sides are ignored automatically, with a warning. Fixed times
+are data. One-sided instability, missing, unsettled or truncated snapshots block `IMPROVED`.
+Read each `?` line, check the result with `check.text` or `check.visible`, stabilize the data,
+then measure both sides again. For a known live clock only, declare `dynamicText` before the
+baseline (see [scenarios](skills/fix-rerenders/references/scenarios.md)); never mask an outcome you need to verify.
+
+A `BEHAVIOR-CHANGED` verdict is a bug in your change until shown otherwise: read the `✗`
 lines, open the step in the app, repair or revert. Only when the visible change is the point (the
 user asked for it, or the fix repairs a visible defect such as focus lost on every keystroke, F12/F13)
-run `compare.mjs` again with `--allow-behavior-change`: the verdict is then the performance verdict,
+run `compare.mjs` again with `--allow-behavior-change`: this accepts known differences, not uncertainty;
 the differences stay in `verdict.json`, and you must list them in your report (the Stop hook shows
 them to the user as well). `Visible-behavior check skipped` (a report from an older version) means
 nothing checked it: verify the changed UI yourself.
@@ -464,12 +472,35 @@ const href = useLocation({ select: (location) => location.href });
 // after: each item selects the one primitive it shows; only items whose flag flips re-render
 const active = useLocation({ select: (location) => location.pathname === item.url });
 ```
-- Select the primitive or the slice the component shows (a selector or `select` option, `useShallow`).
+- Select the primitive or the slice the component shows (a selector or `select` option).
   Keep the app's own predicate inside the selector (`select: (l) => isActive(l.href, item)`), so the
   behavior does not change.
 - Items rendered in a `.map()` cannot call a hook: extract the item into a module-scope component
   that takes the item as a prop and subscribes there.
 - Or move the subscription into the smallest component that needs the value.
+
+**Test the subscription, not the library name.** Write two steps: change something the reader
+doesn't display (e.g. an unread count), then change something it does (order quantity). Check the
+visible result of **both** writes, including the other subscriber, and diagnose each step separately.
+A real quantity change can legitimately reach every price row. An F3 cost on that step alone
+does not prove a subscription is too broad.
+
+- If the selected value really changed, narrow what is read (F3). If it is a **new reference with
+  the same content**, fix the snapshot, selector or reducer identity (F16). Shallow equality
+  cannot hide a real field change. The same distinction separates broad Context (F3) from F2.
+- For local state, identify the owner (F7) and any second write in an effect (F14). For an
+  external store, a query cache, an atom or a router, trace the subscription back to its writer.
+  Preserve loading, error and pending states the reader displays. Do not infer store ownership
+  from a hook's name or treat an unobservable value as equal.
+- With React Compiler, check the reader and its descendants separately: the compiler can reuse
+  all the children while the reader still runs. A render that saves no measurable work is not
+  a reason to rewrite a subscription.
+- `STATE & API` in the diagnosis groups fetch/XHR traffic and changed React readers by step.
+  It does not identify the writer or a cache key. For an unrelated refetch, inspect the
+  invalidation predicate and any loading flags the component reads. Check the old data while
+  refreshing, the new data on success and rollback on rejection. Never hide a required request
+  or a pending/error state to cut counts. For derived atoms, observables and signals, test the
+  actual fields the component reads; the absence of a parent render does not prove stale UI.
 
 ### F4 — Wasted render from parent (equal props)
 **Evidence:** `wasted-parent-render`: re-rendered only because the parent did.
@@ -1049,9 +1080,15 @@ startTransition(() => setTab(next));
 
 ### 12. Narrow store subscriptions (F16, F3)
 
-A store hook re-renders its component whenever the selected value changes by `Object.is`. A
-selector that returns a new object or array changes on every store update; in zustand v5 it can
-even throw "Maximum update depth exceeded".
+Choose the owner and the smallest read independently of the state library. Keep a local draft
+with its editor; derive totals from the source of truth; let a reducer return its current state
+for a no-op. Subscribe to the atom, query fields or store slice the UI actually uses, including
+pending and error state where shown. A write-only control should not subscribe to the entire
+value just to obtain a dispatcher.
+
+`useSyncExternalStore` compares snapshots with `Object.is`; React Redux's `useSelector` defaults
+to strict `===` equality. Under either default a freshly allocated object or array is different
+even if its fields are equal. In Zustand v5 an uncached snapshot can even cause an update loop.
 
 ```jsx
 // Avoid

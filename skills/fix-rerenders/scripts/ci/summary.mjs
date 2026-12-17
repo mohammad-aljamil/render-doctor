@@ -112,6 +112,10 @@ export function evidenceLine(result) {
     return `${r ? `${r.metric}: ${span(r, ' ms')} (${change(r.before, r.after, r.deltaPct, ' ms')}). ` : ''}Evidence: browser timings only, not confirmed by render counts or React render time.`;
   }
   if (result.outcome === 'inconclusive') {
+    if (v.perfVerdict === 'improved' && v.behavior?.uncertain?.length) {
+      const steps = [...new Set(v.behavior.uncertain.map((item) => item.step))];
+      return `Visible behavior is uncertain at ${prose(steps.join(', '), 200)}. A performance win requires consistent, complete snapshots.`;
+    }
     const unsure = (v.metrics || []).filter((r) => /\?$/.test(r.status));
     return unsure.length ? `Moved visibly but not significantly: ${unsure.map((r) => `${r.metric} ${change(r.before, r.after, r.deltaPct)}`).join(', ')}. More runs can settle it.`
       : 'A win stands next to a loss, or only browser timings moved far: more runs, or a quieter runner, can settle it.';
@@ -255,6 +259,13 @@ export function renderSummary(result, { id = result.id ?? '', top = 5, links = n
     out.push('#### What the user sees differently', '', ...diffs.slice(0, 8).map((d) => `- after ${code(d.step)}: ${prose(d.message, 300)}`),
       ...(diffs.length > 8 ? [`- …and ${diffs.length - 8} more.`] : []), '',
       'Captured at the end of each step in runs that are not measured. If the visible change is intended, say so in the PR; the performance numbers below are then the ones to read.', '');
+  }
+  const uncertain = v?.behavior?.uncertain || [];
+  if (uncertain.length) {
+    out.push('#### Visible behavior not confirmed', '',
+      ...uncertain.slice(0, 8).map((item) => `- ${prose(item.step, 100)}: ${prose(item.message, 300)}`),
+      ...(uncertain.length > 8 ? [`- …and ${uncertain.length - 8} more.`] : []), '',
+      'Resolve incomplete snapshots or verify the result with `check.text` or `check.visible`, then re-measure both sides.', '');
   }
 
   if (v?.metrics?.length) {
