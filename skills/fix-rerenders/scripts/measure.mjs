@@ -13,7 +13,7 @@
 // with --record-har and takes the first behavior snapshots), one extra run for the second behavior
 // snapshots (lib/behavior.mjs), and one each for --profile and --trace. Nothing that costs time
 // in the page is ever added to a measured run.
-import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpus, homedir, platform, release, tmpdir } from 'node:os';
@@ -700,13 +700,20 @@ try {
     process.stderr.write(`warmup ${i + 1}/${args.warmup} done (${round(warm.wallMs / 1000, 1)}s)\n`);
     if (last && args.recordHar) {
       const har = harLog(warm.recorded.entries.map(harEntry));
-      try { ensureOutDir(resolve(args.recordHar)); writeFileSync(resolve(args.recordHar), JSON.stringify(har)); } catch (e) {
+      // API responses of a logged-in user: readable by the owner only (mode applies to a new file, chmod to an old one).
+      let chmodError = null;
+      // A fresh file (owner-only from the start) renamed into place: rename replaces a planted
+      // symlink instead of writing the session's API responses to wherever it points.
+      const harTmp = `${resolve(args.recordHar)}.${process.pid}.tmp`;
+      try { ensureOutDir(resolve(args.recordHar)); writeFileSync(harTmp, JSON.stringify(har), { mode: 0o600, flag: 'wx' }); renameSync(harTmp, resolve(args.recordHar)); } catch (e) {
+        try { rmSync(harTmp, { force: true }); } catch { /* best effort */ }
         const err = new Error(`Cannot write --record-har ${args.recordHar}: ${e.message}. Nothing was measured.`);
         err.sameCode = true; // reported and exited the same way: a message, no stack
         throw err;
       }
       replay = harReplayer(har);
-      harInfo = { file: resolve(args.recordHar), hash: harHash(har), entries: replay.entries, recorded: true, dropped: warm.recorded.dropped, unanswered: warm.recorded.unanswered };
+      try { chmodSync(resolve(args.recordHar), 0o600); } catch (e) { chmodError = e.code || e.message; }
+      harInfo = { file: resolve(args.recordHar), hash: harHash(har), entries: replay.entries, recorded: true, dropped: warm.recorded.dropped, unanswered: warm.recorded.unanswered, chmodError };
       process.stderr.write(`recorded ${replay.entries} API response(s) → ${args.recordHar}; the measured runs replay them\n`);
     }
   }
@@ -839,6 +846,9 @@ if (replay) {
   const liveRuns = runs.filter((r) => r.api?.missed > 0).length;
   const sample = [...new Set(runs.flatMap((r) => r.api?.missedSample || []))].slice(0, 3);
   if (missed > 0) warnings.push(`Up to ${missed} API request(s) per run (in ${liveRuns} of ${runs.length} runs) were not in the HAR and went to the live backend (${sample.join(', ')}). If the scenario or the app's requests changed, record again with --record-har; a request with a changing URL or body (a timestamp, a random id) can never match.`);
+  if (harInfo.chmodError) warnings.push(`Could not make ${args.recordHar} readable by its owner only (${harInfo.chmodError}): it holds API responses of this session.`);
+  if (harInfo.recorded && !(() => { try { return realpathSync(harInfo.file); } catch { return harInfo.file; } })().split(sep).includes('.react-perf'))
+    warnings.push(`${args.recordHar} holds the API responses of this session (user data, tokens in response bodies) and is not inside .react-perf/, which git ignores: do not commit it unless it was recorded against test data.`);
   if (harInfo.dropped?.length) warnings.push(`${harInfo.dropped.length} API response(s) were left out of the recording, so those requests go to the live backend: ${harInfo.dropped.slice(0, 3).join(' | ')}.`);
   if (harInfo.unanswered) warnings.push(`${harInfo.unanswered} API request(s) got no response while recording (backend down, CORS, aborted): they are not in the HAR.`);
   if (!replay.entries) warnings.push(harInfo.dropped?.length || harInfo.unanswered
