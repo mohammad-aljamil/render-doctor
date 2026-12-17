@@ -475,8 +475,10 @@ function totals(run) {
     // source location / got one from a sibling element (collector: identify).
     calibrationMs: round(median(run.calibration), 2),
     // The render score of this run alone and its avoidable renders: their spread across runs is
-    // the noise any score difference has to beat (compare.mjs).
-    ...(() => { const r = runScore(d.components); return { renderScore: r.score, avoidableRenders: r.avoidable }; })(),
+    // the noise any score difference has to beat (compare.mjs). judgedRenders: the journey's
+    // renders whose cause could be judged (needed or avoidable): compare.mjs lets a rise in renders
+    // pass only when it is made of judged, needed ones.
+    ...(() => { const r = runScore(d.components); return { renderScore: r.score, avoidableRenders: r.avoidable, judgedRenders: r.judged }; })(),
     unsitedRenders: d.unsitedRenders || 0,
     recoveredRenders: d.recoveredRenders || 0,
   };

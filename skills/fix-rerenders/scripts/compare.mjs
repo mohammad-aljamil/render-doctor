@@ -84,11 +84,11 @@ if (mismatches.length)
 // Lower is better for every metric we gate on.
 // Primary = the user journey (after initial load). Totals incl. mount are secondary.
 const PRIMARY = ['interactionSelfMs', 'interactionRenders', 'inpMs', 'interactionLoafMs'];
-const SECONDARY = ['reactSelfMs', 'renders', 'commits', 'cascadeCommits', 'interactionMounts', 'loafBlockingMs', 'scriptMs', 'longTaskMs', 'layoutMs', 'taskMs', 'heapMB'];
+const SECONDARY = ['reactSelfMs', 'renders', 'avoidableRenders', 'commits', 'cascadeCommits', 'interactionMounts', 'loafBlockingMs', 'scriptMs', 'longTaskMs', 'layoutMs', 'taskMs', 'heapMB'];
 
 // Counts are the same in every run of a fixed scenario; timings and sizes never are, so equal
 // timing samples (INP is rounded to 8 ms) are a rounding artifact, not determinism.
-const COUNTS = new Set(['interactionRenders', 'renders', 'commits', 'cascadeCommits', 'interactionMounts']);
+const COUNTS = new Set(['interactionRenders', 'renders', 'avoidableRenders', 'commits', 'cascadeCommits', 'interactionMounts']);
 // How each metric is produced sets the smallest difference that can be a change. Measured on
 // identical code, the plain percentage rule called rounding and threshold effects wins
 // (docs/decisions.md, ADR-18).
@@ -177,9 +177,32 @@ const primary = rows.filter((r) => PRIMARY.includes(r.metric));
 const BROWSER = new Set(['inpMs', 'interactionLoafMs', 'scriptMs', 'loafBlockingMs']);
 const better = primary.filter((r) => r.status === 'better');
 const carried = better.filter((r) => !BROWSER.has(r.metric));
-// Regressions count on primary metrics and on total React/script time.
-const worse = rows.filter((r) => r.status === 'worse' && [...PRIMARY, 'reactSelfMs', 'renders', 'scriptMs', 'loafBlockingMs'].includes(r.metric));
+// More renders are not a regression by themselves: a pull request that adds a feature adds the
+// renders that show it. They pass when all of the rise is needed renders: the journey's avoidable
+// renders (the render report's buckets: parent, unstable props or context, equal state, remount)
+// did not rise at all, and its judged renders rose with the count, so the new renders are not
+// ones whose cause could not be judged; for the whole-run count, the rise is also in the journey
+// (a load that renders more is not judged here). Each "rise" may differ by the gate's own effect
+// size. React render time is judged on its own. Reports without these counts (older measure.mjs)
+// are judged on the count alone, as before.
+const waste = rows.find((r) => r.metric === 'avoidableRenders');
+const journey = rows.find((r) => r.metric === 'interactionRenders');
+const medianOf = (rep, k) => (rep.metrics?.[k]?.samples?.length ? median(rep.metrics[k].samples) : null);
+const judgedBefore = medianOf(before, 'judgedRenders'), judgedAfter = medianOf(after, 'judgedRenders');
+const neededRenders = (r) => {
+  if (!waste || judgedBefore == null || judgedAfter == null || waste.after > waste.before) return false;
+  const rise = r.after - r.before, slack = Math.max(1, (r.before * MIN_EFFECT) / 100);
+  if (rise - (judgedAfter - judgedBefore) > slack) return false; // renders that could not be judged
+  if (r.metric === 'interactionRenders') return true;
+  return r.metric === 'renders' && !!journey && rise - Math.max(0, journey.after - journey.before) <= slack;
+};
+// Regressions count on primary metrics, total React/script time and avoidable renders.
+const worse = rows.filter((r) => r.status === 'worse' && !neededRenders(r) && [...PRIMARY, 'reactSelfMs', 'renders', 'avoidableRenders', 'scriptMs', 'loafBlockingMs'].includes(r.metric));
 const carriedWorse = worse.filter((r) => !BROWSER.has(r.metric));
+for (const r of rows.filter((x) => x.status === 'worse' && neededRenders(x))) {
+  r.needed = true; // verdict.json: a rise in needed renders, not counted as a regression
+  warnings.push(`${r.metric} rose (${r.before} → ${r.after} per run) but the avoidable renders did not (${waste.before} → ${waste.after}) and the rise is in renders judged needed: more UI, not waste, so it is not a regression by itself. React render time is judged on its own.`);
+}
 
 // Component-level deltas (matched by name; sites can move after edits).
 const byName = (rep) => {
@@ -236,8 +259,8 @@ if (broken.length) warnings.push('Broken measurement — verdict refused: ' + br
 // INCONCLUSIVE = a primary metric moved by more than --min-effect but not significantly:
 // the honest answer is "measure more", not "no change". A significant win on one primary
 // metric does not outweigh a visible, untested loss on another (e.g. fewer renders, worse INP).
-const unsure = primary.filter((r) => r.status === 'better?' || r.status === 'worse?');
-const possibleLoss = primary.some((r) => r.status === 'worse?');
+const unsure = primary.filter((r) => r.status === 'better?' || (r.status === 'worse?' && !neededRenders(r)));
+const possibleLoss = primary.some((r) => r.status === 'worse?' && !neededRenders(r));
 const wins = TRUST_TIMINGS ? better : carried, losses = TRUST_TIMINGS ? worse : carriedWorse;
 const timingOnlyWin = better.length > 0 && !carried.length, timingOnlyLoss = worse.length > 0 && !carriedWorse.length;
 // INCONCLUSIVE means "more runs can settle this". A visible move of a metric that can carry the
@@ -322,6 +345,9 @@ function scoreChange() {
 }
 const renderScore = rrBefore && rrAfter ? { before: side(rrBefore), after: side(rrAfter), change: scoreChange() } : null;
 const out = { verdict, perfVerdict, before: resolve(files[0]), after: resolve(files[1]), minEffectPct: MIN_EFFECT, minTimingEffectPct: MIN_TIMING_EFFECT, alpha: ALPHA,
+  // The source code the after report measured (lib/code-state.mjs): the Stop hook compares it
+  // with the code at the end, so an edit the hooks could not see still voids the proof.
+  codeState: after.codeState || null,
   mismatches, broken, warnings, evidence, behavior, trustTimings: TRUST_TIMINGS, sameCodeCheck, sameCodeReason: sameCode.reason, machineDrift, controlDrift: control, renderScore, metrics: rows, collectorOverheadMs: overhead, steps: stepRows, components: compDeltas.slice(0, 20), createdAt: new Date().toISOString() };
 ensureOutDir(resolve(outPath));
 writeFileSync(outPath, JSON.stringify(out, null, 1));
@@ -337,7 +363,7 @@ if (verdict === 'behavior-changed') {
 if (verdict === 'no-change') console.log(`No carrying metric moved enough: render counts need ${MIN_EFFECT}%, React render time ${MIN_TIMING_EFFECT}% beyond the drift below. A ✅ on another row (commits, cascades, heap…) does not carry a verdict.`);
 if (evidence) console.log(`Evidence: ${{ 'render-count': 'render count (counted, not timed: the same code gives the same count within a few renders)', 'react-render-time': `React render time${control ? `, checked against ${control.components} unchanged components` : ' (no unchanged components to check it against)'}`,
   'browser-timings': 'browser timings only (--trust-timings): not confirmed by render counts or React render time' }[evidence]}`);
-for (const r of rows) console.log(`  ${icon[r.status]} ${r.metric.padEnd(18)} ${String(r.before).padStart(9)} → ${String(r.after).padEnd(9)} ${r.deltaPct > 0 ? '+' : ''}${r.deltaPct}%  shift=${r.shift > 0 ? '+' : ''}${r.shift}  p=${r.p}  ${r.status}`);
+for (const r of rows) console.log(`  ${r.needed ? '+' : icon[r.status]} ${r.metric.padEnd(18)} ${String(r.before).padStart(9)} → ${String(r.after).padEnd(9)} ${r.deltaPct > 0 ? '+' : ''}${r.deltaPct}%  shift=${r.shift > 0 ? '+' : ''}${r.shift}  p=${r.p}  ${r.needed ? 'more, all needed' : r.status}`);
 if (renderScore) {
   const ch = renderScore.change;
   const note = !ch ? '' : ch.status === 'noise' ? ' — within the run-to-run spread: not a change' : ` — ${ch.status} (${ch.diff > 0 ? '+' : ''}${ch.diff} points beyond the spread, p=${ch.p})`;

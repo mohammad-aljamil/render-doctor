@@ -661,3 +661,76 @@ test('a run in which React first rendered inside a step (late hydration) is warn
   const fine = compare(report({ metrics: fewerRenders.before }), { ...report({ metrics: fewerRenders.after }), readiness: { states: [], lateRuns: 0, lateSteps: [] } });
   assert.equal(fine.verdict.warnings.some((w) => /React first rendered/.test(w)), false);
 });
+
+// ---------- render-count gate: more renders are only a regression when they are avoidable or slower ----------
+// judged: renders whose cause could be judged (default: all of them); load: renders outside the journey.
+const gate = (beforeCount, afterCount, avoid, { selfMs = [40, 40.3], reactSelf = [100, 100.3], judged = [beforeCount, afterCount], load = [60, 60] } = {}) => {
+  const mk = (i, avoidable, s, rs, j, l) => report({ metrics: {
+    interactionRenders: flat(i), renders: flat(i + l), interactionSelfMs: flat(s), reactSelfMs: flat(rs),
+    ...(avoidable === null ? {} : { avoidableRenders: flat(avoidable), ...(j === null ? {} : { judgedRenders: flat(j) }) }),
+  } });
+  return compare(mk(beforeCount, avoid?.[0] ?? null, selfMs[0], reactSelf[0], judged?.[0] ?? null, load[0]),
+    mk(afterCount, avoid?.[1] ?? null, selfMs[1], reactSelf[1], judged?.[1] ?? null, load[1]));
+};
+
+test('render-count gate: more renders with no more avoidable renders and unchanged React time are not a regression', () => {
+  const r = gate(200, 212, [30, 30]);
+  assert.equal(r.verdict.verdict, 'no-change', r.stdout);
+  const row = r.verdict.metrics.find((m) => m.metric === 'interactionRenders');
+  assert.equal(row.needed, true);
+  assert.ok(r.verdict.warnings.some((w) => /interactionRenders rose/.test(w) && /avoidable renders did not/.test(w)), r.verdict.warnings.join('\n'));
+  assert.match(r.stdout, /more, all needed/);
+});
+
+test('render-count gate: more renders AND more avoidable renders is a regression', () => {
+  const r = gate(200, 212, [30, 42]);
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+  const row = r.verdict.metrics.find((m) => m.metric === 'interactionRenders');
+  assert.notEqual(row.needed, true);
+});
+
+test('render-count gate: needed renders that cost React time are still a regression', () => {
+  const r = gate(200, 212, [30, 30], { selfMs: [40, 50], reactSelf: [100, 110] });
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+});
+
+test('render-count gate: reports without avoidableRenders are judged on the count alone (older behavior)', () => {
+  const r = gate(200, 212, null);
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+  assert.equal(r.verdict.metrics.some((m) => m.metric === 'avoidableRenders'), false);
+});
+
+test('render-count gate: a rise in renders whose cause could not be judged is still a regression', () => {
+  const r = gate(200, 212, [30, 30], { judged: [150, 150] }); // the 12 new renders are unknown-props / children
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+  assert.notEqual(r.verdict.metrics.find((m) => m.metric === 'interactionRenders').needed, true);
+});
+
+test('render-count gate: any rise in avoidable renders, even below the effect size, keeps the count a regression', () => {
+  const r = gate(200, 212, [30, 31]);
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+});
+
+test('render-count gate: more renders at load are not excused by the journey (whole-run count)', () => {
+  const r = gate(200, 200, [30, 30], { load: [60, 100] }); // renders 260 → 300, all of it outside the journey
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+  assert.notEqual(r.verdict.metrics.find((m) => m.metric === 'renders').needed, true);
+});
+
+test('render-count gate: reports with avoidableRenders but no judgedRenders (1.5.0) are judged on the count alone', () => {
+  const r = gate(200, 212, [30, 30], { judged: null });
+  assert.equal(r.verdict.verdict, 'regressed', r.stdout);
+});
+
+test('render-count gate: fewer renders with fewer avoidable renders is IMPROVED', () => {
+  const r = gate(212, 200, [42, 30]);
+  assert.equal(r.verdict.verdict, 'improved', r.stdout);
+  assert.equal(r.code, 0);
+});
+
+test('verdict.json carries the codeState of the after report', () => {
+  const after = { ...report(), codeState: { hash: 'abc', files: 3 } };
+  const r = compare(report(), after);
+  assert.deepEqual(r.verdict.codeState, { hash: 'abc', files: 3 });
+  assert.equal(compare(report(), report()).verdict.codeState, null);
+});
