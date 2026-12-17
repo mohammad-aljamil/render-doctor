@@ -8,7 +8,7 @@
 // is ignored.
 // ACTIVE names the Claude Code session that started it (session=<id>, from CLAUDE_CODE_SESSION_ID):
 // another Claude session working in the same folder is not held to its proof.
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute, sep } from 'node:path';
 
 export function readHookInput() {
@@ -44,8 +44,11 @@ export function findSession(cwd, projectDir = process.env.CLAUDE_PROJECT_DIR, se
   for (const root of candidates) {
     let rel = null;
     try { rel = readFileSync(join(root, '.react-perf', 'ACTIVE-APP'), 'utf8').trim(); } catch { continue; }
-    const app = rel ? resolve(root, rel) : null;
-    if (!app || !relativeInside(app, root)) continue;
+    // Inside the folder by real path: a symlink in the pointed path (a cloned repository may commit
+    // one) must not lead the hooks to another project's session.
+    let app = null;
+    try { app = rel ? realpathSync(resolve(root, rel)) : null; } catch { continue; }
+    if (!app || !relativeInside(app, realpathSync(root))) continue;
     const found = at(app);
     if (found) return found;
   }

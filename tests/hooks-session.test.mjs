@@ -135,6 +135,21 @@ test('session.mjs: the pointer is also written when --cwd goes through a symlink
   assert.equal(readFileSync(join(real, '.react-perf', 'ACTIVE-APP'), 'utf8').trim(), 'apps/web');
 });
 
+test('hooks: a pointer through a symlink that leaves the repository is ignored', () => {
+  const root = realpathSync(tmp());
+  const elsewhere = realpathSync(tmp()); // another project with an active session
+  mkdirSync(join(elsewhere, 'web', '.react-perf'), { recursive: true });
+  writeFileSync(join(elsewhere, 'web', '.react-perf', 'ACTIVE'), 'x\n');
+  symlinkSync(elsewhere, join(root, 'apps'));
+  mkdirSync(join(root, '.react-perf'), { recursive: true });
+  writeFileSync(join(root, '.react-perf', 'ACTIVE-APP'), 'apps/web\n');
+  const r = spawnSync(process.execPath, [join(REPO, 'hooks/require-verdict.mjs')], { input: JSON.stringify({ cwd: root }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), '', 'nothing is enforced, written or cleared for a session outside the repository');
+  assert.equal(existsSync(join(elsewhere, 'web', '.react-perf', 'ACTIVE')), true);
+  assert.equal(existsSync(join(elsewhere, 'web', '.react-perf', 'STOP-BLOCKED')), false);
+});
+
 test('session.mjs: start without a Claude Code session id writes no session line', () => {
   const script = join(REPO, 'skills/fix-rerenders/scripts/session.mjs');
   const dir = tmp();
