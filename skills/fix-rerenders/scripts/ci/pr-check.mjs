@@ -37,6 +37,39 @@ const SCRIPTS = resolve(here, '..');
 export const VERDICTS = ['improved', 'no-change', 'regressed', 'inconclusive', 'behavior-changed', 'invalid'];
 // What --fail-on accepts. IMPROVED never fails; a check that could not run always does (exit 3).
 export const FAILABLE = ['regressed', 'behavior-changed', 'invalid', 'inconclusive', 'no-change'];
+
+// The environment of everything the check starts from the PR (install, dev server, measure.mjs
+// with the scenario): the job's own, without what would let that code act as the workflow, such as
+// tokens, the action's inputs (the comment token among them), and the files through which a step
+// sets the environment, PATH or outputs of the steps after it. The workflow's own `env:` values stay:
+// an app may need them to start.
+const RUNNER_ONLY = /^(?:INPUT_|ACTIONS_)|^(?:GITHUB_TOKEN|GH_TOKEN|GITHUB_ENV|GITHUB_PATH|GITHUB_OUTPUT|GITHUB_STATE|GITHUB_STEP_SUMMARY)$/i;
+export const childEnv = (env) => Object.fromEntries(Object.entries(env).filter(([k]) => !RUNNER_ONLY.test(k)));
+
+// Output of the PR's commands goes to the job log: a line of it that starts with "::" would be a
+// workflow command (a fake annotation, ::add-mask::, ::stop-commands::). An invisible zero-width
+// space in front of it keeps it a line of text. Lines end at \r, \n or \r\n and the runner trims
+// any leading whitespace (NEL included) before it looks for "::"; the zero-width space is not
+// whitespace to it. `text` may end mid-line (or within the indent of a line); the next call
+// continues it. reset(): a line was written in between, so the next text starts a line.
+const INDENT = '(?:[^\\S\\r\\n]|\\u0085)*';
+const COMMAND_AFTER_BREAK = new RegExp(`(\\r\\n|\\r|\\n)(${INDENT})::`, 'g');
+const COMMAND_AT_START = new RegExp(`^(${INDENT})::`);
+const TRAILING_INDENT = new RegExp(`${INDENT}$`);
+export function commandProof() {
+  let atStart = true;
+  const proof = (text) => {
+    const s = String(text);
+    let out = s.replace(COMMAND_AFTER_BREAK, '$1$2\u200b::');
+    if (atStart) out = out.replace(COMMAND_AT_START, '$1\u200b::');
+    // Still at a line start when all after the last line break is indentation.
+    const rest = s.slice(0, s.length - TRAILING_INDENT.exec(s)[0].length);
+    if (rest.length) atStart = /[\r\n]$/.test(rest);
+    return out;
+  };
+  proof.reset = () => { atStart = true; };
+  return proof;
+}
 export const DEFAULT_FAIL_ON = 'regressed,behavior-changed';
 
 export class UsageError extends Error { constructor(m) { super(m); this.name = 'UsageError'; } }
@@ -179,6 +212,13 @@ export async function shutdown() {
 export async function prCheck(o, { log = (line) => process.stderr.write(`${line}\n`), write = (text) => process.stderr.write(text), links = null, runUrl = null,
   measureScript = join(SCRIPTS, 'measure.mjs') } = {}) {
   const began = Date.now();
+  // Child output reaches the job log through one filter (commandProof); a line written by the
+  // check itself ends any partial line of it.
+  const proof = commandProof();
+  const inActions = process.env.GITHUB_ACTIONS === 'true';
+  const rawLog = log, rawWrite = write;
+  log = (line) => { proof.reset(); rawLog(line); };
+  write = (text) => rawWrite(inActions ? proof(text) : text);
   ensureOutDir(o.outDir); // inside .react-perf/: the folder ignores itself, so reports never show in git status
   mkdirSync(o.outDir, { recursive: true });
   const files = { result: join(o.outDir, 'result.json'), summary: join(o.outDir, 'summary.md'), verdict: join(o.outDir, 'verdict.json') };
@@ -228,7 +268,7 @@ export async function prCheck(o, { log = (line) => process.stderr.write(`${line}
     result.config.scenario = scenario;
     for (const [flag, p] of [['--storage-state', o.storageState], ['--har', o.har]])
       if (p && !existsSync(inHead(p))) throw new CheckError('checkout', 'head', `${flag} not found: ${inHead(p)}`);
-    const envFor = (s) => ({ ...process.env, BROWSER: 'none', FORCE_COLOR: '0', RENDER_DOCTOR_SIDE: s.name, RENDER_DOCTOR_BASE_DIR: base.cwd, RENDER_DOCTOR_HEAD_DIR: head.cwd });
+    const envFor = (s) => ({ ...childEnv(process.env), BROWSER: 'none', FORCE_COLOR: '0', RENDER_DOCTOR_SIDE: s.name, RENDER_DOCTOR_BASE_DIR: base.cwd, RENDER_DOCTOR_HEAD_DIR: head.cwd });
 
     // ---- install both sides first: nothing slow then sits between the two measurements ----
     if (o.install) for (const s of [base, head]) {
