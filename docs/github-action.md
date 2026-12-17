@@ -329,7 +329,7 @@ perf/api.har`), commit it and pass `har: perf/api.har`. Both sides replay it. Re
 app's requests change. A HAR holds the API responses (user data, tokens in response bodies), so never
 commit one recorded with a real account or real user data. Request bodies are stored only as a
 SHA-256 and the file is written readable by its owner only; `measure.mjs` warns when it is not
-inside `.react-perf/` (judged by its real path). The file still keeps query strings as recorded
+inside `.render-doctor/` (judged by its real path). The file still keeps query strings as recorded
 (tokens in URLs, OAuth codes, signed URLs), the response bodies, and a request body as a SHA-256,
 which can confirm a guessed body (a login form with a weak password). A HAR recorded with real
 credentials stays private.
@@ -367,7 +367,7 @@ node skills/fix-rerenders/scripts/ci/pr-check.mjs --base-dir ../app-main --head-
 
 Exit code: 0 = passed, 1 = the outcome is in `--fail-on`, 2 = usage error, 3 = the check could
 not run. It writes `summary.md` and `result.json` (and every report) to `--out-dir`
-(`.react-perf/pr-check` by default); `--help` lists the options. For another CI system, print
+(`.render-doctor/pr-check` by default); `--help` lists the options. For another CI system, print
 `summary.md` where it shows results; `ci/comment.mjs` posts it to a GitHub pull request
 (`GITHUB_TOKEN=… node ci/comment.mjs --repo owner/name --pr 123 --body-file summary.md`).
 

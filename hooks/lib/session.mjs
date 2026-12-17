@@ -1,9 +1,9 @@
-// Shared by the hooks: find the active render-doctor session (.react-perf/ACTIVE).
+// Shared by the hooks: find the active render-doctor session (.render-doctor/ACTIVE).
 // Claude may have `cd`-ed into a subfolder, so search from the hook's cwd up to the project root
 // (CLAUDE_PROJECT_DIR, exported to hook processes), then the project root itself. Without a
 // project root, only cwd is checked.
 // In a monorepo the session lives in the app's folder (session.mjs start --cwd apps/web), below
-// where Claude runs: session.mjs then leaves a pointer, .react-perf/ACTIVE-APP at the repository
+// where Claude runs: session.mjs then leaves a pointer, .render-doctor/ACTIVE-APP at the repository
 // root, holding the app folder's path relative to it. A pointer that leads outside its own folder
 // is ignored.
 // ACTIVE names the Claude Code session that started it (session=<id>, from CLAUDE_CODE_SESSION_ID):
@@ -29,7 +29,7 @@ export function findSession(cwd, projectDir = process.env.CLAUDE_PROJECT_DIR, se
   }
   if (project && !candidates.includes(project)) candidates.push(project);
   const at = (root) => {
-    const dir = join(root, '.react-perf');
+    const dir = join(root, '.render-doctor');
     const active = join(dir, 'ACTIVE');
     if (!existsSync(active)) return null;
     const owner = sessionOwner(active);
@@ -43,7 +43,7 @@ export function findSession(cwd, projectDir = process.env.CLAUDE_PROJECT_DIR, se
   }
   for (const root of candidates) {
     let rel = null;
-    try { rel = readFileSync(join(root, '.react-perf', 'ACTIVE-APP'), 'utf8').trim(); } catch { continue; }
+    try { rel = readFileSync(join(root, '.render-doctor', 'ACTIVE-APP'), 'utf8').trim(); } catch { continue; }
     // Inside the folder by real path: a symlink in the pointed path (a cloned repository may commit
     // one) must not lead the hooks to another project's session.
     let app = null;

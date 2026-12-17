@@ -28,7 +28,7 @@ test('arguments: the defaults of a minimal command line', () => {
   assert.equal(o.install, 'npm ci');
   assert.deepEqual([o.runs, o.cpu, o.top], [5, 4, 5]);
   assert.deepEqual(o.failOn, ['regressed', 'behavior-changed']);
-  assert.equal(o.outDir, '/work/.react-perf/pr-check');
+  assert.equal(o.outDir, '/work/.render-doctor/pr-check');
   assert.equal(o.id, 'search', 'the scenario name marks the comment');
   assert.equal(o.workingDirectory, '.');
   assert.deepEqual([o.startTimeoutMs, o.installTimeoutMs, o.measureTimeoutMs], [120000, 600000, 1200000]);

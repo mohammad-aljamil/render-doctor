@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Stop hook: while a render-doctor session is ACTIVE, the agent cannot finish without a
 // fresh IMPROVED verdict that was measured AFTER the last source edit.
-// Opt-in: it only acts when .react-perf/ACTIVE exists (the skill creates it at the start of a
+// Opt-in: it only acts when .render-doctor/ACTIVE exists (the skill creates it at the start of a
 // session and removes it at the end); see lib/session.mjs for where it is looked up.
 // Output contract (Claude Code hooks): {"decision":"block","reason":…} blocks the stop.
 // It blocks at most once in a row: if Claude stops again without proof, the user gets a visible
-// systemMessage instead of silence. "In a row" is its own block (.react-perf/STOP-BLOCKED holds the
+// systemMessage instead of silence. "In a row" is its own block (.render-doctor/STOP-BLOCKED holds the
 // session it blocked), not stop_hook_active alone, which is also set when another plugin's Stop
 // hook blocked: then this one still gets its turn.
 // The verdict covers the code it measured: the after report's source fingerprint
@@ -45,7 +45,7 @@ if (!session.symlinked) {
   const newest = Math.max(...['ACTIVE', 'before.json', 'after.json', 'verdict.json', 'last-edit.json'].map((f) => mtime(join(session.dir, f))));
   if (newest > 0 && Date.now() - newest > STALE_MS) {
     clearActive();
-    process.stdout.write(JSON.stringify({ systemMessage: 'render-doctor:cleared stale .react-perf/ACTIVE from an earlier session.' }));
+    process.stdout.write(JSON.stringify({ systemMessage: 'render-doctor:cleared stale .render-doctor/ACTIVE from an earlier session.' }));
     process.exit(0);
   }
 }
@@ -67,17 +67,17 @@ const visibleChanges = (v, max = 3) => {
 function unproven() {
   const { dir } = session;
   if (session.symlinked)
-    return '.react-perf is a symlink, which the render-doctor hooks do not follow, so edits are not tracked. Replace it with a real folder.';
+    return '.render-doctor is a symlink, which the render-doctor hooks do not follow, so edits are not tracked. Replace it with a real folder.';
   if (!existsSync(join(dir, 'before.json')))
-    return 'A render-doctor session is active but there is no baseline. Run measure.mjs to create .react-perf/before.json before changing code.';
+    return 'A render-doctor session is active but there is no baseline. Run measure.mjs to create .render-doctor/before.json before changing code.';
 
   const verdictPath = join(dir, 'verdict.json');
   if (!existsSync(verdictPath) || mtime(verdictPath) < mtime(join(dir, 'ACTIVE')))
-    return 'Performance changes are not proven yet. Re-measure (.react-perf/after.json) and run compare.mjs before finishing.';
+    return 'Performance changes are not proven yet. Re-measure (.render-doctor/after.json) and run compare.mjs before finishing.';
   let v = null;
   try { v = JSON.parse(readFileSync(verdictPath, 'utf8')); } catch { /* handled below */ }
   if (!v || typeof v !== 'object' || typeof v.verdict !== 'string')
-    return '.react-perf/verdict.json is unreadable. Re-run compare.mjs to produce a valid verdict.';
+    return '.render-doctor/verdict.json is unreadable. Re-run compare.mjs to produce a valid verdict.';
 
   const afterPath = typeof v.after === 'string' ? resolve(session.root, v.after) : join(dir, 'after.json');
   if (!existsSync(afterPath))
@@ -112,7 +112,7 @@ function unproven() {
     return `The verdict lists a change in what the user sees (${visibleChanges(v) || 'behavior.differences'}) that was not accepted with --allow-behavior-change. ${guidance['behavior-changed']}`;
   // Proven. What the user still has to know about the proof:
   if (v.behavior?.status === 'changed')
-    notice = `render-doctor:the verdict is IMPROVED, but the change also alters what the user sees (accepted with --allow-behavior-change): ${visibleChanges(v) || 'see .react-perf/verdict.json'}. Check that this is intended.`;
+    notice = `render-doctor:the verdict is IMPROVED, but the change also alters what the user sees (accepted with --allow-behavior-change): ${visibleChanges(v) || 'see .render-doctor/verdict.json'}. Check that this is intended.`;
   else if (v.behavior?.status === 'skipped')
     notice = `render-doctor:the verdict is IMPROVED, but nothing checked that the page still shows the same (visible-behavior check skipped: ${v.behavior.reason || 'no snapshots'}).`;
   return null;
@@ -140,7 +140,7 @@ if (blockedBefore()) {
   // clear ACTIVE so future turns are not stuck, and tell the user the work ends unproven.
   forgetBlock();
   const cleared = clearActive();
-  process.stdout.write(JSON.stringify({ systemMessage: `render-doctor:finished without a fresh IMPROVED verdict${cleared ? ' (cleared .react-perf/ACTIVE)' : ''}. ${reason}` }));
+  process.stdout.write(JSON.stringify({ systemMessage: `render-doctor:finished without a fresh IMPROVED verdict${cleared ? ' (cleared .render-doctor/ACTIVE)' : ''}. ${reason}` }));
   process.exit(0);
 }
 if (!session.symlinked) {
@@ -153,4 +153,4 @@ if (!session.symlinked) {
     process.exit(0);
   }
 }
-process.stdout.write(JSON.stringify({ decision: 'block', reason: `${reason} If the session is finished or abandoned (all unproven changes reverted), remove .react-perf/ACTIVE.` }));
+process.stdout.write(JSON.stringify({ decision: 'block', reason: `${reason} If the session is finished or abandoned (all unproven changes reverted), remove .render-doctor/ACTIVE.` }));

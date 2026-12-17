@@ -91,7 +91,7 @@ export const USAGE = `Usage: node pr-check.mjs (--base-ref <git ref> | --base-di
   --app-dir <dir>             the app's folder when the working directory is a monorepo root
   --storage-state <file>  --har <file>      passed to measure.mjs for both sides (relative to the head's working directory)
   --fail-on <list>            outcomes that fail the check (default: ${DEFAULT_FAIL_ON}; also: ${FAILABLE.slice(2).join(', ')}, none)
-  --out-dir <dir>             reports and summary (default: .react-perf/pr-check)
+  --out-dir <dir>             reports and summary (default: .render-doctor/pr-check)
   --top 5                     findings shown per list in the summary
   --id <name>                 marks the summary, so several checks on one PR keep separate comments (default: the scenario's name)
   --start-timeout 120  --install-timeout 600  --measure-timeout 1200      seconds
@@ -149,7 +149,7 @@ export function parseArgs(argv, { cwd = process.cwd(), env = process.env } = {})
     runs: number('runs', 5, positiveInt, 'a whole number, 1 or more'), cpu: number('cpu', 4, (n) => n >= 1, '1 or more'),
     appDir: values['app-dir']?.trim() || null, storageState: values['storage-state']?.trim() || null, har: values.har?.trim() || null,
     failOn: parseFailOn(values['fail-on'] ?? DEFAULT_FAIL_ON),
-    outDir: resolve(cwd, values['out-dir']?.trim() || '.react-perf/pr-check'),
+    outDir: resolve(cwd, values['out-dir']?.trim() || '.render-doctor/pr-check'),
     top: number('top', 5, positiveInt, 'a whole number, 1 or more'),
     id: values.id?.trim() || defaultId(scenario),
     startTimeoutMs: number('start-timeout', 120, positive, 'seconds') * 1000,
@@ -219,7 +219,7 @@ export async function prCheck(o, { log = (line) => process.stderr.write(`${line}
   const rawLog = log, rawWrite = write;
   log = (line) => { proof.reset(); rawLog(line); };
   write = (text) => rawWrite(inActions ? proof(text) : text);
-  ensureOutDir(o.outDir); // inside .react-perf/: the folder ignores itself, so reports never show in git status
+  ensureOutDir(o.outDir); // inside .render-doctor/: the folder ignores itself, so reports never show in git status
   mkdirSync(o.outDir, { recursive: true });
   const files = { result: join(o.outDir, 'result.json'), summary: join(o.outDir, 'summary.md'), verdict: join(o.outDir, 'verdict.json') };
   const side = (name) => ({ name, root: null, cwd: null, ref: null, sha: null, report: join(o.outDir, `${name}.json`), findingsFile: join(o.outDir, `${name}-findings.json`),

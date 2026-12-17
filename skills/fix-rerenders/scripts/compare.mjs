@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Statistical before/after gate.
-//   node compare.mjs .react-perf/before.json .react-perf/after.json [--min-effect 5] [--alpha 0.05]
+//   node compare.mjs .render-doctor/before.json .render-doctor/after.json [--min-effect 5] [--alpha 0.05]
 //        [--out verdict.json] [--allow-mismatch] [--trust-timings] [--allow-behavior-change]
 // Exit code: 0 = improved with no significant regression and the same visible behavior,
 // 1 = no change / regressed / inconclusive / behavior changed / invalid, 2 = usage error.

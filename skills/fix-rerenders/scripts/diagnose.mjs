@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Turn a measure.mjs report into ranked, evidence-backed findings.
-//   node diagnose.mjs .react-perf/before.json [--out .react-perf/findings.json] [--top 10] [--expensive-ms 1]
+//   node diagnose.mjs .render-doctor/before.json [--out .render-doctor/findings.json] [--top 10] [--expensive-ms 1]
 //        [--step <name>]   only one scenario step: the render report and the findings of that step
 //
 // Output starts with the RENDER REPORT (lib/render-report.mjs): a 0–100 render score, how many

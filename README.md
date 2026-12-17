@@ -276,7 +276,7 @@ claude plugin uninstall react-perf-agent@react-perf-agent
 claude plugin marketplace remove react-perf-agent
 ```
 
-Existing `.react-perf/` folders and reports keep working.
+Existing `.render-doctor/` folders and reports keep working.
 
 </details>
 
@@ -306,7 +306,7 @@ another build. If its two packages are missing, the skill's first step installs 
    | `/render-doctor:write-fast-react` | writing or reviewing React code so it renders efficiently |
 
 3. What Claude then does, in your project:
-   - creates `.react-perf/` (ignored by git) and writes a Playwright scenario of the slow interaction;
+   - creates `.render-doctor/` (ignored by git) and writes a Playwright scenario of the slow interaction;
    - measures a baseline in Chrome (five runs, 4× CPU throttle) and prints the render report and the
      findings;
    - fixes one finding, measures again and compares. Only `IMPROVED` keeps the change; anything else
@@ -321,7 +321,7 @@ window opens; sign in, then press Enter in the terminal:
 
 ```bash
 node /absolute/path/to/render-doctor/skills/fix-rerenders/scripts/probe.mjs \
-  --url http://localhost:3000/login --save-auth .react-perf/auth.json
+  --url http://localhost:3000/login --save-auth .render-doctor/auth.json
 ```
 
 Tell Claude the file exists; it passes it to every measurement. It is never committed.
@@ -342,16 +342,16 @@ auth, HAR replay, verdict table) is [docs/no-claude-code.md](docs/no-claude-code
 
 ```bash
 S=skills/fix-rerenders/scripts
-node $S/measure.mjs --url http://localhost:5173 --scenario .react-perf/scenario.mjs --runs 5 --cpu 4 --out .react-perf/before.json
-node $S/diagnose.mjs .react-perf/before.json            # render report + findings; --step <name> for one step
+node $S/measure.mjs --url http://localhost:5173 --scenario .render-doctor/scenario.mjs --runs 5 --cpu 4 --out .render-doctor/before.json
+node $S/diagnose.mjs .render-doctor/before.json            # render report + findings; --step <name> for one step
 # … edit …
-node $S/measure.mjs --url http://localhost:5173 --scenario .react-perf/scenario.mjs --runs 5 --cpu 4 --out .react-perf/after.json \
-  --expect-diff .react-perf/before.json                # stops after the warm-up if the edit did not reach the browser
-node $S/compare.mjs .react-perf/before.json .react-perf/after.json
+node $S/measure.mjs --url http://localhost:5173 --scenario .render-doctor/scenario.mjs --runs 5 --cpu 4 --out .render-doctor/after.json \
+  --expect-diff .render-doctor/before.json                # stops after the warm-up if the edit did not reach the browser
+node $S/compare.mjs .render-doctor/before.json .render-doctor/after.json
 ```
 
-For an app with a backend, add `--record-har .react-perf/api.har` to the first measurement and
-`--har .react-perf/api.har` to the later ones: fetch/XHR responses are recorded once and replayed in
+For an app with a backend, add `--record-har .render-doctor/api.har` to the first measurement and
+`--har .render-doctor/api.har` to the later ones: fetch/XHR responses are recorded once and replayed in
 every run, so backend latency and changing data stop adding noise. From a monorepo root, pass
 `--app-dir <app folder>`.
 

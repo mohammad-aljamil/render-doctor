@@ -66,7 +66,7 @@ All notable changes to this project are documented here. The format follows
   formatter, `sed -i` or git no longer leaves an unproven change accepted. `track-edit` counts the
   same files (now also `.mdx .svg .vue .svelte .astro` and `.env`; no tests, specs or stories).
 - **Hooks of another Claude Code session are ignored.** `session.mjs start` records the session id in
-  `ACTIVE`. In a monorepo, `start` in a sub-folder leaves `.react-perf/ACTIVE-APP` at the repository
+  `ACTIVE`. In a monorepo, `start` in a sub-folder leaves `.render-doctor/ACTIVE-APP` at the repository
   root so the hooks find the session when Claude works from the root. `ACTIVE` and the pointer are
   written through a temporary file and a rename, `start` says when git could not answer and warns
   when it replaces another app's pointer, and a failure removing the pointer on `end` is reported.
@@ -78,7 +78,7 @@ All notable changes to this project are documented here. The format follows
   saw and says so; `measure.mjs` prints a line when it has no fingerprint. It stores blobs of changed
   and untracked files in the repository's object store (local only; `git gc` cleans them).
 - **The Stop hook still gets its turn after another plugin's.** It blocks at most once per stop and
-  records its block in `.react-perf/STOP-BLOCKED`, instead of giving up and clearing `ACTIVE` when
+  records its block in `.render-doctor/STOP-BLOCKED`, instead of giving up and clearing `ACTIVE` when
   another plugin's Stop hook had blocked first.
 - **The action's timeout example is consistent.** `docs/github-action.md` used `timeout-minutes: 20`
   while the defaults allow about 64 minutes for both sides, so GitHub killed the job before the
@@ -86,10 +86,15 @@ All notable changes to this project are documented here. The format follows
   with the rule (job timeout above 2 × their sum, plus setup).
 
 ### Changed
+- **Session folder renamed to `.render-doctor/`** (the package name; was `.react-perf/`). Baselines,
+  reports, verdicts, the scenario, auth state, HAR files and the hooks' `ACTIVE` now live there. An
+  existing `.react-perf/` folder is no longer read: move `before.json`, `scenario.mjs`, `auth.json` and
+  `api.har` into `.render-doctor/` to keep them, or measure a new baseline; an `ACTIVE` left in
+  `.react-perf/` no longer arms the hooks.
 - **Renamed.** The plugin is `render-doctor` (was `react-perf-agent`), the fixing skill `fix-rerenders`
   (was `react-perf-fix`), the authoring skill `write-fast-react` (was `writing-performant-react`) and
   the subagent `render-profiler` (was `react-perf-profiler`): `/render-doctor:fix-rerenders` instead
-  of `/react-perf-agent:react-perf-fix`. The session folder `.react-perf/` and the report format are
+  of `/react-perf-agent:react-perf-fix`. The session folder `.render-doctor/` and the report format are
   unchanged; reports written under the old name are still accepted. Reinstall the plugin under the
   new name (`claude plugin install render-doctor@render-doctor`). Entries below have been
   updated to the new names.
@@ -129,7 +134,7 @@ All notable changes to this project are documented here. The format follows
 - **HAR files hold no request bodies and are private.** Request bodies are stored only as a SHA-256
   (`postData._sha256`; older files still replay), and the `--record-har` file is written to a
   temporary file with mode 0600 and renamed into place (a planted symlink is replaced; a failed
-  `chmod` is a warning). `measure.mjs` warns when its real path is not inside `.react-perf/`. A HAR
+  `chmod` is a warning). `measure.mjs` warns when its real path is not inside `.render-doctor/`. A HAR
   still keeps query strings as recorded, response bodies and the SHA-256 of request bodies, which
   can confirm a guessed body: a HAR with real credentials stays private.
 

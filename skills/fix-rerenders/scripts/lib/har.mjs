@@ -9,7 +9,7 @@
 // stylesheets always come from the dev server: replaying them would serve the code from before
 // the edit.
 // The file is a HAR 1.2 log, so it opens in browser dev tools. It holds response bodies of the
-// app's API (possibly private data): keep it in .react-perf/, which is never committed; it is
+// app's API (possibly private data): keep it in .render-doctor/, which is never committed; it is
 // written readable by its owner only. Request headers, request bodies (a login form's password)
 // and Set-Cookie response headers are not stored: a request body is kept as its SHA-256
 // (postData._sha256), which is all replay needs to tell two requests apart.

@@ -303,7 +303,7 @@ could not be read within 10 s (a stream), or it is shorter than its Content-Leng
 workers are blocked in both modes, because requests they answer never reach routing and a replay
 would stay live without a sign. The file holds response bodies (user data, tokens), so it is written
 readable by its owner only (mode 0600) and `measure.mjs` warns when its real path is outside
-`.react-perf/`. It is written to a temporary file that is renamed into place, so a symlink planted at
+`.render-doctor/`. It is written to a temporary file that is renamed into place, so a symlink planted at
 the target is replaced, not written through, and a failed `chmod` is a warning, not a lost
 measurement. The file still keeps query strings as recorded (tokens in URLs, OAuth codes, signed
 URLs) and the response bodies, and a request body as a SHA-256, which can confirm a guessed body (a
@@ -333,12 +333,12 @@ both sides with ten runs instead of guessing.
 
 ## Hooks
 
-Both hooks are opt-in per session: they do nothing unless `.react-perf/ACTIVE` exists (the skill
+Both hooks are opt-in per session: they do nothing unless `.render-doctor/ACTIVE` exists (the skill
 creates it at the start and removes it at the end). They look for it from the hook's `cwd` up to
 `CLAUDE_PROJECT_DIR`, so a `cd` into a subfolder does not switch them off. `session.mjs start`
 writes `session=<CLAUDE_CODE_SESSION_ID>` into `ACTIVE` when that variable is set, and the hooks of
 another Claude Code session in the same folder ignore it. In a monorepo, `start` in a sub-folder of a
-git repository also writes `<repo root>/.react-perf/ACTIVE-APP` with the folder's relative path, which
+git repository also writes `<repo root>/.render-doctor/ACTIVE-APP` with the folder's relative path, which
 the hooks follow when Claude works from the root (a pointer that leads outside its folder is ignored;
 `end` removes it and reports a failure to). `ACTIVE` and the pointer are written to a temporary file
 and renamed into place, so a planted symlink is replaced, not written through. There is one pointer
@@ -349,7 +349,7 @@ when git could not answer (no pointer then).
   same set the code fingerprint below counts: scripts, styles, markup, `.json`, `.mdx`, `.svg`,
   `.vue`, `.svelte`, `.astro` and `.env` files; not tests, specs, stories, `__tests__`, `__mocks__`
   or lockfiles) it
-  replaces `.react-perf/last-edit.json` atomically (temp file + rename, never through a symlink) and
+  replaces `.render-doctor/last-edit.json` atomically (temp file + rename, never through a symlink) and
   returns `additionalContext` with a re-measure reminder and React Hooks lint leads from
   `static-check.mjs`, or a note that lint did not run.
 - **require-verdict** (Stop): blocks finishing when there is no baseline, no verdict newer than the
@@ -370,10 +370,10 @@ when git could not answer (no pointer then).
   still decides from the edits it saw and says so in a `systemMessage`. A side effect: computing it
   stores the blobs of changed and untracked, non-ignored files in the repository's object store
   (local only; `git gc` cleans them).
-  It blocks at most once per stop: the block is recorded in `.react-perf/STOP-BLOCKED` (the session
+  It blocks at most once per stop: the block is recorded in `.render-doctor/STOP-BLOCKED` (the session
   id), so when another plugin's Stop hook blocked first (`stop_hook_active`) this hook still gets
   its turn. A second stop after its own block ends with a `systemMessage` to the user that the work
-  is unproven (a symlinked `.react-perf` keeps the old rule: `stop_hook_active` alone decides). When
+  is unproven (a symlinked `.render-doctor` keeps the old rule: `stop_hook_active` alone decides). When
   the only `ACTIVE` found belongs to another Claude Code session (for example after `/clear`
   changed the session id), it says so in a `systemMessage` and never blocks.
 

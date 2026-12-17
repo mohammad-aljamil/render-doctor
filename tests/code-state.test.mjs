@@ -12,9 +12,9 @@ test('isSourcePath: what the page loads is source', () => {
     assert.equal(isSourcePath(p), true, p);
 });
 
-test('isSourcePath: tests, stories, mocks, lockfiles, node_modules, .react-perf and docs are not source', () => {
+test('isSourcePath: tests, stories, mocks, lockfiles, node_modules, .render-doctor and docs are not source', () => {
   for (const p of ['src/a.test.tsx', 'b.spec.js', 'c.stories.tsx', '__tests__/d.js', '__mocks__/e.js', 'package-lock.json',
-    'node_modules/x/y.js', '.react-perf/scenario.mjs', 'README.md'])
+    'node_modules/x/y.js', '.render-doctor/scenario.mjs', 'README.md'])
     assert.equal(isSourcePath(p), false, p);
   assert.equal(isSourcePath(undefined), false);
   assert.equal(isSourcePath(null), false);

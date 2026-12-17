@@ -9,7 +9,7 @@
 // The fingerprint is git's own content hash of every source file in the working tree, staged or
 // not, tracked or new (ignored files excepted), read through a temporary index so the user's
 // index is never touched. It does not depend on commits: committing the measured code keeps it.
-// Tests, stories, lockfiles and .react-perf/ are not source: editing a test after the proof
+// Tests, stories, lockfiles and .render-doctor/ are not source: editing a test after the proof
 // does not invalidate it. Outside a git repository, or when git is slow, it is null and the
 // hooks fall back to the edits they saw.
 import { spawnSync } from 'node:child_process';
@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 
 // What the page loads from: code, styles, markup, data files, environment files.
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|sass|less|html|json|mdx|svg|vue|svelte|astro)$|(?:^|[\\/])\.env(?:\.[\w.-]+)?$/i;
-const NOT_SOURCE = /(?:^|[\\/])(?:\.react-perf|node_modules|\.git|__tests__|__mocks__|__snapshots__)(?:[\\/]|$)|\.(?:test|spec|stories|story)\.[cm]?[jt]sx?$|(?:^|[\\/])(?:package-lock|npm-shrinkwrap)\.json$/i;
+const NOT_SOURCE = /(?:^|[\\/])(?:\.render-doctor|node_modules|\.git|__tests__|__mocks__|__snapshots__)(?:[\\/]|$)|\.(?:test|spec|stories|story)\.[cm]?[jt]sx?$|(?:^|[\\/])(?:package-lock|npm-shrinkwrap)\.json$/i;
 export const isSourcePath = (rel) => typeof rel === 'string' && SOURCE_FILE.test(rel) && !NOT_SOURCE.test(rel);
 
 // { hash, files } for the git working tree that contains `dir`, or null. `budgetMs` bounds all the

@@ -34,14 +34,14 @@ that the app still does what the journey expects.
 ## Discovering routes and controls (`probe.mjs`)
 ```bash
 node "$SCRIPTS/probe.mjs" --url http://localhost:3000 --path / \
-  --storage-state .react-perf/auth.json --link-match "/builder/"
+  --storage-state .render-doctor/auth.json --link-match "/builder/"
 ```
 Prints visible links matching the regex plus visible buttons, tabs, menuitems and inputs with their
 accessible names, `data-testid`s and duplicate counts.
 
 ## Recording with codegen
 ```bash
-npx playwright codegen http://localhost:5173 --target javascript -o .react-perf/recorded.js
+npx playwright codegen http://localhost:5173 --target javascript -o .render-doctor/recorded.js
 ```
 Copy the body of the generated test into `export default async function ({ page, step }) { ... }`,
 remove the `goto` (measure.mjs navigates), add `step()` labels, and replace `fill()` with
@@ -51,10 +51,10 @@ remove the `goto` (measure.mjs navigates), add `step()` labels, and replace `fil
 Capture a logged-in session once with `probe.mjs --save-auth` (or save outside the repo):
 ```bash
 node "$SCRIPTS/probe.mjs" --url http://localhost:3000/login \
-  --save-auth .react-perf/auth.json --wait-url "**/dashboard"
+  --save-auth .render-doctor/auth.json --wait-url "**/dashboard"
 ```
-Then pass `--storage-state .react-perf/auth.json` to `measure.mjs`. Never commit `auth.json`
-(`.react-perf/.gitignore` ignores it automatically; it is written with mode 0600).
+Then pass `--storage-state .render-doctor/auth.json` to `measure.mjs`. Never commit `auth.json`
+(`.render-doctor/.gitignore` ignores it automatically; it is written with mode 0600).
 
 The file holds cookies, localStorage **and IndexedDB** (Firebase Auth keeps its session there) plus
 `sessionStorage` per origin (MSAL keeps its tokens there), which `measure.mjs` restores before the
@@ -167,8 +167,8 @@ run in which the page loads a new document after the first `step()`:
 ## Stable data (mocking the network)
 Backend latency makes runs noisy. Freeze the API with a recording, without writing mocks:
 ```bash
-node "$SCRIPTS/measure.mjs" … --out .react-perf/before.json --record-har .react-perf/api.har   # first measurement
-node "$SCRIPTS/measure.mjs" … --out .react-perf/after.json  --har .react-perf/api.har          # every later one
+node "$SCRIPTS/measure.mjs" … --out .render-doctor/before.json --record-har .render-doctor/api.har   # first measurement
+node "$SCRIPTS/measure.mjs" … --out .render-doctor/after.json  --har .render-doctor/api.har          # every later one
 ```
 - The last warm-up run records every `fetch`/XHR response; the measured runs (and later `--har` runs)
   answer the same requests from the file, at once. Documents, scripts and stylesheets are never
@@ -180,7 +180,7 @@ node "$SCRIPTS/measure.mjs" … --out .react-perf/after.json  --har .react-perf/
   a timestamp or random id never matches (mock that one by hand, below). Record again when the
   scenario or the app's requests change.
 - Both sides of a comparison must use the same file (or both the live backend): `compare.mjs` refuses
-  otherwise. The file holds API responses, possibly private data: keep it in `.react-perf/`.
+  otherwise. The file holds API responses, possibly private data: keep it in `.render-doctor/`.
 - A response that would freeze a wrong answer is left out and named in a warning: a request that
   failed or was aborted, a body that never ended (a stream, a long poll: the recording waits 10 s
   for it) or was cut short. Those requests stay live.
@@ -192,7 +192,7 @@ node "$SCRIPTS/measure.mjs" … --out .react-perf/after.json  --har .react-perf/
 For a single endpoint, or one the recording cannot match, mock it in the scenario:
 ```js
 export default async function ({ page, step }) {
-  await page.route('**/api/items*', (r) => r.fulfill({ path: '.react-perf/fixtures/items.json' }));
+  await page.route('**/api/items*', (r) => r.fulfill({ path: '.render-doctor/fixtures/items.json' }));
   await page.reload(); // routes apply to subsequent requests
   ...
 }

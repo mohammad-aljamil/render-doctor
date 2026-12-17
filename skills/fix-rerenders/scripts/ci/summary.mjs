@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Markdown for the PR comment and the job summary, from a pr-check result (result.json).
-//   node summary.mjs .react-perf/pr-check/result.json [--top 5]   → Markdown on stdout
+//   node summary.mjs .render-doctor/pr-check/result.json [--top 5]   → Markdown on stdout
 //
 // Built to be read in ten seconds: the verdict and the one number it rests on, the key metrics
 // base → head, what the PR introduced, then notes. Everything else is folded away. The first

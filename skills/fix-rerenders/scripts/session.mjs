@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Manage a render-doctor session cleanly (.react-perf/ACTIVE + .react-perf/.gitignore).
-//   node session.mjs start [--cwd <dir>]   create .react-perf/, .gitignore, and ACTIVE
-//   node session.mjs end   [--cwd <dir>]   remove .react-perf/ACTIVE
+// Manage a render-doctor session cleanly (.render-doctor/ACTIVE + .render-doctor/.gitignore).
+//   node session.mjs start [--cwd <dir>]   create .render-doctor/, .gitignore, and ACTIVE
+//   node session.mjs end   [--cwd <dir>]   remove .render-doctor/ACTIVE
 //   node session.mjs status [--cwd <dir>]  print current session state
 import { existsSync, lstatSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, isAbsolute, sep } from 'node:path';
@@ -16,10 +16,10 @@ if (!['start', 'end', 'status'].includes(cmd)) {
   process.exit(2);
 }
 
-const dir = join(cwd, '.react-perf');
+const dir = join(cwd, '.render-doctor');
 const active = join(dir, 'ACTIVE');
 // In a monorepo the hooks run from the repository root, above this folder: a pointer there,
-// .react-perf/ACTIVE-APP, leads them to it (hooks/lib/session.mjs).
+// .render-doctor/ACTIVE-APP, leads them to it (hooks/lib/session.mjs).
 let gitTrouble = null; // git could not answer (not installed, timed out): no pointer, and start says so
 const top = (() => {
   const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -32,7 +32,7 @@ const top = (() => {
   const rel = relative(resolve(t), here);
   return rel && !rel.startsWith('..' + sep) && rel !== '..' && !isAbsolute(rel) ? { root: resolve(t), rel: rel.split(sep).join('/') } : null;
 })();
-const pointer = top ? join(top.root, '.react-perf', 'ACTIVE-APP') : null;
+const pointer = top ? join(top.root, '.render-doctor', 'ACTIVE-APP') : null;
 const pointsHere = () => { try { return readFileSync(pointer, 'utf8').trim() === top.rel; } catch { return false; } };
 const isSymlink = existsSync(dir) && lstatSync(dir).isSymbolicLink();
 if (isSymlink) {
@@ -51,13 +51,13 @@ if (cmd === 'start') {
     renameSync(activeTmp, active);
   } catch (e) { rmSync(activeTmp, { force: true }); console.error(`Could not write ${active} (${e.code || e.message}).`); process.exit(2); }
   let note = gitTrouble ? ` No pointer for the hooks (${gitTrouble}): they find this session only when Claude works inside ${cwd}.` : '';
-  if (pointer && !(existsSync(join(top.root, '.react-perf')) && lstatSync(join(top.root, '.react-perf')).isSymbolicLink())) {
+  if (pointer && !(existsSync(join(top.root, '.render-doctor')) && lstatSync(join(top.root, '.render-doctor')).isSymbolicLink())) {
     // A fresh file renamed into place: rename replaces a planted symlink instead of writing through it.
     const tmp = `${pointer}.${process.pid}.tmp`;
     // One pointer per repository: another app's session found through it is no longer found.
     let before = null;
     try { before = readFileSync(pointer, 'utf8').trim(); } catch { /* none yet */ }
-    if (before && before !== top.rel && existsSync(join(top.root, before, '.react-perf', 'ACTIVE')))
+    if (before && before !== top.rel && existsSync(join(top.root, before, '.render-doctor', 'ACTIVE')))
       note += ` The pointer named the session in ${before}, which the hooks now find only when Claude works inside that folder.`;
     try { ensureOutDir(pointer); writeFileSync(tmp, `${top.rel}\n`, { flag: 'wx' }); renameSync(tmp, pointer); note += ` Pointer for the hooks: ${pointer}.`; } catch (e) { rmSync(tmp, { force: true }); note += ` Could not write ${pointer} (${e.code || e.message}): the hooks find this session only when Claude works inside ${cwd}.`; }
   }

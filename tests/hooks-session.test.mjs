@@ -19,7 +19,7 @@ const git = (cwd, ...args) => spawnSync('git', ['-c', 'user.email=t@example.com'
 
 // A session folder in `root` (default: a fresh temp dir). `active`: the content of ACTIVE.
 function session({ root = tmp(), active = '', before = true, after = true, verdict = null, ages = {} } = {}) {
-  const d = join(root, '.react-perf');
+  const d = join(root, '.render-doctor');
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, 'ACTIVE'), active); at(join(d, 'ACTIVE'), ages.active ?? 100);
   if (before) { writeFileSync(join(d, 'before.json'), '{}'); at(join(d, 'before.json'), 90); }
@@ -37,7 +37,7 @@ test('Stop: stop_hook_active without a previous block by this hook (another plug
   assert.equal(readFileSync(join(d, 'STOP-BLOCKED'), 'utf8').trim(), 's1');
   const second = stop({ cwd, session_id: 's1', stop_hook_active: true });
   assert.equal(second.out.decision, undefined);
-  assert.match(second.out.systemMessage, /without a fresh IMPROVED verdict \(cleared \.react-perf\/ACTIVE\)/);
+  assert.match(second.out.systemMessage, /without a fresh IMPROVED verdict \(cleared \.render-doctor\/ACTIVE\)/);
   assert.equal(existsSync(join(d, 'ACTIVE')), false);
   assert.equal(existsSync(join(d, 'STOP-BLOCKED')), false);
 });
@@ -87,7 +87,7 @@ test('track-edit: another session\'s ACTIVE is ignored, the owner\'s is tracked'
 // ---------- Monorepo pointer ----------
 test('Stop: the repository-root pointer ACTIVE-APP leads the hook to the app session', () => {
   const root = tmp();
-  put(root, '.react-perf/ACTIVE-APP', 'apps/web\n');
+  put(root, '.render-doctor/ACTIVE-APP', 'apps/web\n');
   session({ root: join(root, 'apps', 'web'), before: false, after: false });
   const r = stop({ cwd: root, session_id: 's1' }, { CLAUDE_PROJECT_DIR: root });
   assert.equal(r.out.decision, 'block');
@@ -98,7 +98,7 @@ test('Stop: the repository-root pointer ACTIVE-APP leads the hook to the app ses
 test('Stop: a pointer that leads outside its repository is ignored', () => {
   const parent = tmp();
   const root = join(parent, 'repo');
-  put(root, '.react-perf/ACTIVE-APP', '../outside\n');
+  put(root, '.render-doctor/ACTIVE-APP', '../outside\n');
   session({ root: join(parent, 'outside'), before: false, after: false });
   const r = stop({ cwd: root, session_id: 's1' }, { CLAUDE_PROJECT_DIR: root });
   assert.equal(r.code, 0);
@@ -116,12 +116,12 @@ test('session.mjs: start writes session=<id> and the root pointer, end removes A
   mkdirSync(app, { recursive: true });
   const started = sessionCmd('start', app, { CLAUDE_CODE_SESSION_ID: 's-1' });
   assert.equal(started.status, 0, started.stderr);
-  assert.match(readFileSync(join(app, '.react-perf', 'ACTIVE'), 'utf8'), /^session=s-1$/m);
-  assert.equal(readFileSync(join(root, '.react-perf', 'ACTIVE-APP'), 'utf8').trim(), 'apps/web');
+  assert.match(readFileSync(join(app, '.render-doctor', 'ACTIVE'), 'utf8'), /^session=s-1$/m);
+  assert.equal(readFileSync(join(root, '.render-doctor', 'ACTIVE-APP'), 'utf8').trim(), 'apps/web');
   const ended = sessionCmd('end', app);
   assert.equal(ended.status, 0, ended.stderr);
-  assert.equal(existsSync(join(app, '.react-perf', 'ACTIVE')), false);
-  assert.equal(existsSync(join(root, '.react-perf', 'ACTIVE-APP')), false);
+  assert.equal(existsSync(join(app, '.render-doctor', 'ACTIVE')), false);
+  assert.equal(existsSync(join(root, '.render-doctor', 'ACTIVE-APP')), false);
 });
 
 // git names the real path (macOS tmp dirs: /var -> /private/var): session.mjs compares real paths.
@@ -132,22 +132,22 @@ test('session.mjs: the pointer is also written when --cwd goes through a symlink
   const link = join(tmp(), 'link');
   symlinkSync(real, link);
   assert.equal(sessionCmd('start', join(link, 'apps', 'web')).status, 0);
-  assert.equal(readFileSync(join(real, '.react-perf', 'ACTIVE-APP'), 'utf8').trim(), 'apps/web');
+  assert.equal(readFileSync(join(real, '.render-doctor', 'ACTIVE-APP'), 'utf8').trim(), 'apps/web');
 });
 
 test('hooks: a pointer through a symlink that leaves the repository is ignored', () => {
   const root = realpathSync(tmp());
   const elsewhere = realpathSync(tmp()); // another project with an active session
-  mkdirSync(join(elsewhere, 'web', '.react-perf'), { recursive: true });
-  writeFileSync(join(elsewhere, 'web', '.react-perf', 'ACTIVE'), 'x\n');
+  mkdirSync(join(elsewhere, 'web', '.render-doctor'), { recursive: true });
+  writeFileSync(join(elsewhere, 'web', '.render-doctor', 'ACTIVE'), 'x\n');
   symlinkSync(elsewhere, join(root, 'apps'));
-  mkdirSync(join(root, '.react-perf'), { recursive: true });
-  writeFileSync(join(root, '.react-perf', 'ACTIVE-APP'), 'apps/web\n');
+  mkdirSync(join(root, '.render-doctor'), { recursive: true });
+  writeFileSync(join(root, '.render-doctor', 'ACTIVE-APP'), 'apps/web\n');
   const r = spawnSync(process.execPath, [join(REPO, 'hooks/require-verdict.mjs')], { input: JSON.stringify({ cwd: root }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
   assert.equal(r.status, 0);
   assert.equal(r.stdout.trim(), '', 'nothing is enforced, written or cleared for a session outside the repository');
-  assert.equal(existsSync(join(elsewhere, 'web', '.react-perf', 'ACTIVE')), true);
-  assert.equal(existsSync(join(elsewhere, 'web', '.react-perf', 'STOP-BLOCKED')), false);
+  assert.equal(existsSync(join(elsewhere, 'web', '.render-doctor', 'ACTIVE')), true);
+  assert.equal(existsSync(join(elsewhere, 'web', '.render-doctor', 'STOP-BLOCKED')), false);
 });
 
 test('session.mjs: start without a Claude Code session id writes no session line', () => {
@@ -155,7 +155,7 @@ test('session.mjs: start without a Claude Code session id writes no session line
   const dir = tmp();
   const env = { ...process.env }; delete env.CLAUDE_CODE_SESSION_ID;
   assert.equal(spawnSync(process.execPath, [script, 'start', '--cwd', dir], { encoding: 'utf8', env }).status, 0);
-  assert.doesNotMatch(readFileSync(join(dir, '.react-perf', 'ACTIVE'), 'utf8'), /session=/);
+  assert.doesNotMatch(readFileSync(join(dir, '.render-doctor', 'ACTIVE'), 'utf8'), /session=/);
 });
 
 // ---------- Stop: the verdict covers the code it measured ----------
@@ -229,14 +229,14 @@ test('session.mjs: start replaces a symlinked ACTIVE with a regular file and lea
   const dir = tmp();
   const victim = join(tmp(), 'victim.txt');
   writeFileSync(victim, 'precious');
-  mkdirSync(join(dir, '.react-perf'));
-  symlinkSync(victim, join(dir, '.react-perf', 'ACTIVE'));
-  assert.equal(lstatSync(join(dir, '.react-perf', 'ACTIVE')).isSymbolicLink(), true);
+  mkdirSync(join(dir, '.render-doctor'));
+  symlinkSync(victim, join(dir, '.render-doctor', 'ACTIVE'));
+  assert.equal(lstatSync(join(dir, '.render-doctor', 'ACTIVE')).isSymbolicLink(), true);
   const r = sessionCmd('start', dir, { CLAUDE_CODE_SESSION_ID: 's-9' });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(readFileSync(victim, 'utf8'), 'precious', 'the target of the link is unchanged');
-  assert.equal(lstatSync(join(dir, '.react-perf', 'ACTIVE')).isSymbolicLink(), false);
-  assert.match(readFileSync(join(dir, '.react-perf', 'ACTIVE'), 'utf8'), /^session=s-9$/m);
+  assert.equal(lstatSync(join(dir, '.render-doctor', 'ACTIVE')).isSymbolicLink(), false);
+  assert.match(readFileSync(join(dir, '.render-doctor', 'ACTIVE'), 'utf8'), /^session=s-9$/m);
 });
 
 // ---------- Stop: a session another Claude Code session started ----------
@@ -245,7 +245,7 @@ test('Stop: another session is told the session exists and is never blocked; the
   const other = stop({ cwd: unproven.cwd, session_id: 'other-2' });
   assert.equal(other.code, 0);
   assert.equal(other.out.decision, undefined);
-  assert.match(other.out.systemMessage, /another Claude Code session is active in .*\.react-perf/);
+  assert.match(other.out.systemMessage, /another Claude Code session is active in .*\.render-doctor/);
   assert.equal(existsSync(join(unproven.d, 'STOP-BLOCKED')), false, 'the other session\'s stop leaves no block record');
   assert.equal(existsSync(join(unproven.d, 'ACTIVE')), true, 'and does not end the session');
   const owner = stop({ cwd: unproven.cwd, session_id: 'owner-1' });

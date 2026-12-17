@@ -1,6 +1,6 @@
 # Output files
 
-All paths default to `.react-perf/`. Every number is per run (median over runs unless noted).
+All paths default to `.render-doctor/`. Every number is per run (median over runs unless noted).
 
 ## report.json (measure.mjs)
 - `timing`: `{ totalMs, runMedianMs, scenarioMedianMs }` — wall-clock elapsed ms for the whole
@@ -22,7 +22,7 @@ All paths default to `.react-perf/`. Every number is per run (median over runs u
   working tree before the first run (taken by `lib/code-state.mjs`): a hash of git's blob ids of the
   files, staged or not, untracked ones included, ignored ones excluded, computed through a temporary
   index so the user's index is untouched. Tests, specs, stories, `__tests__`, `__mocks__`, lockfiles
-  and `.react-perf/` are not source. `null` outside a git repository.
+  and `.render-doctor/` are not source. `null` outside a git repository.
 - `served`: `{ v, hash, code, rest, resources, payloads, unread }` — fingerprint of what the browser
   received during the warm-up run (`v: 2`; older reports have only `{ hash, resources, unread }`).
   `code` hashes the app's own scripts and stylesheets; `rest` hashes documents, server-rendered
@@ -148,7 +148,7 @@ All paths default to `.react-perf/`. Every number is per run (median over runs u
   disabled buttons and elements with an `aria-checked / -selected / -expanded / -pressed / -current /
   -disabled / -invalid` attribute (a password's value is stored as its length). compare.mjs compares
   the samples of both reports (`verdict.json`: `behavior`). The texts are the page's content: keep
-  reports in `.react-perf/`. Absent in older reports.
+  reports in `.render-doctor/`. Absent in older reports.
 - `pageErrors[]`: uncaught page errors (first stack frames), HTTP ≥ 400 on the page load, and errors that
   React error boundaries or dev-server overlays only log (`console.error: …`); any entry makes
   compare.mjs return `invalid`.

@@ -2,7 +2,7 @@
 // Measure a running React app with real runtime data.
 //
 //   node measure.mjs --url http://localhost:5173 --scenario scenarios/editor.mjs \
-//        --runs 5 --cpu 4 --out .react-perf/before.json
+//        --runs 5 --cpu 4 --out .render-doctor/before.json
 //
 // Runs the scenario N times in fresh browser contexts, with the bippy-based
 // collector injected before React loads, CPU throttling via CDP, and browser
@@ -48,7 +48,7 @@ try {
 
 // ---------- args ----------
 function parseArgs(argv) {
-  const a = { runs: 5, cpu: 4, out: '.react-perf/report.json', warmup: 1, settle: 500 };
+  const a = { runs: 5, cpu: 4, out: '.render-doctor/report.json', warmup: 1, settle: 500 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];
@@ -90,7 +90,7 @@ if (badArg) { console.error(`Invalid ${badArg[0]} value: ${badArg[1]}`); process
 if (args.url) { try { new URL(args.url); } catch { console.error(`Invalid --url: ${args.url}`); process.exit(2); } }
 if (args.help || !args.url) {
   console.log(`Usage: node measure.mjs --url <app url> [--scenario file.mjs] [--runs 5] [--cpu 4]
-  [--out .react-perf/report.json] [--label before] [--warmup 1] [--settle 500] [--dry-run]
+  [--out .render-doctor/report.json] [--label before] [--warmup 1] [--settle 500] [--dry-run]
   [--record-har api.har | --har api.har]   freeze the app's API: record fetch/XHR responses once, replay them in every run
   [--expect-diff before.json]              stop after the warm-up when the page still runs the code of that report
   [--app-dir packages/apps/web]            the app's folder when running from a monorepo root
@@ -117,7 +117,7 @@ let expected = null;
 if (args.expectDiff) {
   try { expected = JSON.parse(readFileSync(resolve(args.expectDiff), 'utf8')); } catch (e) { usage(`Cannot read --expect-diff report ${args.expectDiff}: ${e.message}`); }
   if (!expected || typeof expected !== 'object' || !REPORT_TOOLS.has(expected.tool) || !expected.config || !expected.metrics)
-    usage(`--expect-diff ${args.expectDiff} is not a measure.mjs report (pass the baseline, e.g. .react-perf/before.json).`);
+    usage(`--expect-diff ${args.expectDiff} is not a measure.mjs report (pass the baseline, e.g. .render-doctor/before.json).`);
 }
 // Frozen API responses (lib/har.mjs). With --record-har the last warm-up run fills `replay`.
 let replay = null, harInfo = null;
@@ -382,7 +382,7 @@ async function runOnce(browser, runIndex, { kind = 'measured', fingerprint = fal
     process.stderr.write(`${runLabel}: React made no commit in the ${round(READY.firstCommitMs / 1000, 1)} s after the page loaded; starting the scenario anyway\n`);
   if (!loginChecked) {
     loginChecked = true;
-    const login = await checkLanded(page, url, { hasAuth: Boolean(auth), file: args.storageState || '.react-perf/auth.json' });
+    const login = await checkLanded(page, url, { hasAuth: Boolean(auth), file: args.storageState || '.render-doctor/auth.json' });
     if (login) { loginWarning = login.message; process.stderr.write(`! ${login.message}\n`); }
   }
   try {
@@ -847,8 +847,8 @@ if (replay) {
   const sample = [...new Set(runs.flatMap((r) => r.api?.missedSample || []))].slice(0, 3);
   if (missed > 0) warnings.push(`Up to ${missed} API request(s) per run (in ${liveRuns} of ${runs.length} runs) were not in the HAR and went to the live backend (${sample.join(', ')}). If the scenario or the app's requests changed, record again with --record-har; a request with a changing URL or body (a timestamp, a random id) can never match.`);
   if (harInfo.chmodError) warnings.push(`Could not make ${args.recordHar} readable by its owner only (${harInfo.chmodError}): it holds API responses of this session.`);
-  if (harInfo.recorded && !(() => { try { return realpathSync(harInfo.file); } catch { return harInfo.file; } })().split(sep).includes('.react-perf'))
-    warnings.push(`${args.recordHar} holds the API responses of this session (user data, tokens in response bodies) and is not inside .react-perf/, which git ignores: do not commit it unless it was recorded against test data.`);
+  if (harInfo.recorded && !(() => { try { return realpathSync(harInfo.file); } catch { return harInfo.file; } })().split(sep).includes('.render-doctor'))
+    warnings.push(`${args.recordHar} holds the API responses of this session (user data, tokens in response bodies) and is not inside .render-doctor/, which git ignores: do not commit it unless it was recorded against test data.`);
   if (harInfo.dropped?.length) warnings.push(`${harInfo.dropped.length} API response(s) were left out of the recording, so those requests go to the live backend: ${harInfo.dropped.slice(0, 3).join(' | ')}.`);
   if (harInfo.unanswered) warnings.push(`${harInfo.unanswered} API request(s) got no response while recording (backend down, CORS, aborted): they are not in the HAR.`);
   if (!replay.entries) warnings.push(harInfo.dropped?.length || harInfo.unanswered
