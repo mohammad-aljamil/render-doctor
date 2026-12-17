@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- The offline report now summarizes verdicts, filters cases by name or outcome and remembers the
+  selected case and tab in the URL. Includes keyboard navigation, a phone-sized case picker,
+  light/dark themes, compact layout, render-delta sorting and a partial component ownership tree.
 - **State & API** in the diagnosis and offline dashboard: per-step fetch/XHR counts, HTTP
   errors, transport failures and pending requests next to observed hook changes and context
   renders. Counts include steps without a React commit, collect no request payloads or URLs,
@@ -53,6 +56,9 @@ All notable changes to this project are documented here. The format follows
   different question, and none of them carries a measured before/after verdict.
 
 ### Fixed
+- Report text preserves slash-separated function calls and renders escaped inline code.
+  A behavior change now explains the blocked win. Metric baselines include units, zero baselines
+  use absolute deltas, and small positive chart bars remain visible.
 - Fixed appointment times are no longer mistaken for live clocks. The visible check aligns all
   samples by position so a changing label cannot silence a stable change to its namesake. An
   intermittent result on only one side, or incomplete snapshot coverage, now blocks a win with

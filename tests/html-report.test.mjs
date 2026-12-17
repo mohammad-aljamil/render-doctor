@@ -124,6 +124,26 @@ test('one report owns multiple verdicts and diagnoses without exposing the origi
     assert.ok(body.includes(word), word);
 });
 
+test('the real renderer links code references only to unique findings rendered on that side', () => {
+  const findings = Array.from({ length: 61 }, (_, i) => ({ id: `P${i + 1}`, component: `Row${i + 1}` }));
+  findings[1].alsoFixedBy = 'P1';
+  findings[2].alsoFixedBy = 'P61'; // outside the 60 displayed cards
+  findings[3].alsoFixedBy = 'P5';
+  findings[5].id = 'P5'; // ambiguous
+  findings[6].alsoFixedBy = 'P1"><img>';
+  const renderReport = { components: [
+    { name: 'Row2', avoidable: 20 }, { name: 'Row61', avoidable: 10 }, { name: 'Row5', avoidable: 3 },
+  ] };
+  const html = renderer.renderDashboard([{ label: 'Cart', after: { findings, renderReport } }]);
+  assert.match(html, /<a [^>]*href="#[^"]+"[^>]*>Fix <code>P2<\/code><\/a>/);
+  assert.match(html, /<a [^>]*>May be resolved by <code>P1<\/code><\/a>/);
+  assert.equal(html.match(/<a /g)?.length, 2);
+  assert.match(html, /Fix <code>P61<\/code>/);
+  assert.match(html, /Fix <code>P5<\/code>/);
+  assert.doesNotMatch(html, /<img>/);
+  for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), id);
+});
+
 test('a standalone diagnosis is a measurement, not a comparison or an implied win', () => {
   const body = text(renderer.renderDashboard([{ label: 'Search', after: {
     headline: { interactionRenders: 45, interactionSelfMs: 10.2 }, findings: [],
@@ -143,4 +163,72 @@ test('a step diagnosis shows its measured costs and does not disclose an absolut
   assert.match(body, /101/);
   assert.match(body, /22 ms/);
   assert.doesNotMatch(body, /Private|Example/);
+});
+
+test('diagnostic prose keeps function separators, balanced punctuation and escaped inline code', () => {
+  const html = renderer.renderDashboard([{ label: 'Inbox', after: {
+    findings: [{ fix: 'F13', id: 'P1', component: 'List', location: '? @ /src/main.jsx [http://localhost:5173/src/main.jsx]',
+      action: 'Avoid memo()/lazy()/styled(). Check `options.passive`, `key={version}` and `<b>unsafe</b>`.' }],
+    warnings: ['See [/home/private/path] (https://example.org/private?q=secret) `C:\\private\\key` or `/tmp/private`.',
+      'Local sources: /Users/dev/lib/(account)/private/page.tsx or C:\\Users\\Jane Private\\src\\app.ts',
+      'Use `select` for src/hooks/cart.js. Do not drop react-hooks/exhaustive-deps.'],
+    renderReport: { causes: [{ cause: 'parent', meaning: 'identical props', fix: 'F4', pct: 58 }] },
+  } }]);
+  assert.match(html, /memo\(\)\/lazy\(\)\/styled\(\)/);
+  assert.doesNotMatch(html, /localhost:5173|example\.org|private|Private|secret|\[\[path\](?!\])/);
+  assert.match(html, /\(\[path\]\)/);
+  assert.match(html, /<code>options\.passive<\/code>.*<code>key=\{version\}<\/code>/);
+  assert.match(html, /<code>&lt;b&gt;unsafe&lt;\/b&gt;<\/code>/);
+  assert.match(html, /<code>select<\/code> for src\/hooks\/cart\.js/);
+  assert.match(text(html), /identical props · F4/);
+  assert.match(html, /--width:58%/);
+  assert.doesNotMatch(html, /--width:\d+\.\d{5,}%/);
+});
+
+test('behavior and inconclusive verdicts explain the decision without inventing performance evidence', () => {
+  const blocked = text(renderHtmlReport({ verdict: 'behavior-changed', perfVerdict: 'improved',
+    evidence: null, behavior: { status: 'changed', differences: [{ step: 'save', kind: 'text', message: 'Missing' }] } }));
+  assert.match(blocked, /Evidence:\s*Visible behavior changed/i);
+  assert.doesNotMatch(blocked, /None reported/);
+  const uncertain = text(renderHtmlReport({ verdict: 'inconclusive', perfVerdict: 'improved',
+    behavior: { status: 'uncertain', uncertain: [{ step: 'save', message: 'Flicker' }] } }));
+  assert.match(uncertain, /Evidence:\s*Visible behavior.*uncertain/i);
+  for (const verdict of ['invalid', 'no-change', 'inconclusive'])
+    assert.doesNotMatch(text(renderHtmlReport({ verdict })), /None reported/);
+});
+
+test('confidence checks report actual evidence, never a synthetic probability', () => {
+  const body = text(renderHtmlReport({ verdict: 'improved', evidence: 'render-count',
+    sameCodeCheck: 'different', machineDrift: { pct: 13 }, alpha: 0.05,
+    behavior: { status: 'same', steps: 3, checkedSteps: 3, samples: { before: 2, after: 4 } },
+    metrics: [{ metric: 'interactionRenders', before: 90, after: 15, p: 0.0079 }] }));
+  assert.match(body, /Confidence checks.*different.*13%.*2 before.*4 after.*0\.05/i);
+  assert.doesNotMatch(body, /95% confidence|confidence: high/i);
+});
+
+test('concise and exact numeric labels: units, changes from zero, singular readers and component deltas', () => {
+  const html = renderHtmlReport({ verdict: 'improved', evidence: 'render-count',
+    metrics: [{ metric: 'interactionSelfMs', before: 52.4, after: 44.5, deltaPct: -15.1, p: 0.0079 },
+      { metric: 'inpMs', before: 0, after: 16, deltaPct: 100 }],
+    components: [{ name: 'Row', renders: [4.1, 4.3], selfMs: [1, 2] }, { name: 'Unknown', renders: [null, 3] }],
+    stateActivity: { after: [{ step: 'save', readerCount: 1, readers: [] }] },
+  });
+  const body = text(html);
+  assert.match(body, /from 52\.4 ms/);
+  assert.match(body, /from 0 ms/);
+  assert.match(body, /1 reader\b/);
+  assert.match(body, /p = 0\.0079/);
+  assert.match(html, /data-delta="0\.2"/);
+  assert.match(body, /\+0\.2\b/);
+  assert.doesNotMatch(body, /from 0 (ms )?from zero|100%|0\.200000|1 readers|Unknown.*\+3\b/);
+});
+
+test('summary counts independent verdicts and separates ungated measurements', () => {
+  const inputs = ['improved', 'improved', 'behavior-changed', 'regressed', 'inconclusive', 'invalid', 'no-change']
+    .map((verdict) => ({ label: 'Duplicate', verdict: { verdict } }));
+  const body = text(renderer.renderDashboard([...inputs, { label: 'Standalone', after: { findings: [] } }]));
+  assert.match(body, /8 cases/i);
+  for (const name of ['2 Improved', '1 Regressed', '1 Behavior changed', '1 Inconclusive', '1 Invalid', '1 No change', '1 Measurement'])
+    assert.ok(body.includes(name), name);
+  assert.match(body, /Needs review \(4\)/);
 });

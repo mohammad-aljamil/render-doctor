@@ -131,6 +131,17 @@ step, expand a finding to read the recommended action, or print the selected cas
 is independent. The HTML contains all of its controls and data; to move it, copy just that file.
 Keep the JSON files locally for repeat measurements and the proof hooks.
 
+- **Needs review** narrows the list to regressions, behavior changes, inconclusive results and
+  invalid comparisons. Search case names or choose a verdict, including from **Choose case** on
+  smaller screens. Use the arrow keys or Home/End inside a tab list. The URL fragment restores
+  the case and active view on reload without including names or search terms.
+- **Diagnosis** ranks the biggest sources of avoidable renders and shows a partial component
+  tree from the reported owner names. Ambiguous relationships are left unlinked. **Components**
+  sorts by the largest increase or decrease in renders; the sign is not a performance verdict.
+  **Evidence** shows the available confidence checks alongside the statistical results.
+- **Theme** follows the system unless overridden. **Compact** reduces spacing. Without
+  JavaScript the cases and their sections are readable in sequence.
+
 **State & API** groups changed state and store hooks, context-driven renders and fetch/XHR counts
 by step. Compare how many requests started, failed, remained open or finished in another step.
 The same evidence appears in `diagnose.mjs --step <name>`. The counters do not record URLs or
