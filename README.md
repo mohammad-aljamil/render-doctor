@@ -70,7 +70,7 @@ skill support.
 ## Quick start
 
 ```bash
-git clone <this-repo-url> render-doctor && cd render-doctor
+git clone https://github.com/mohammad19974/render-doctor.git render-doctor && cd render-doctor
 npm run setup                                         # engine + demo app dependencies
 claude plugin marketplace add "$PWD"
 claude plugin install render-doctor@render-doctor     # then restart Claude Code
@@ -223,7 +223,7 @@ You need Node 20+, Google Chrome (or Chromium) and Claude Code.
 **1. Get the repository and its engine**
 
 ```bash
-git clone <this-repo-url> render-doctor     # or use the folder you already have
+git clone https://github.com/mohammad19974/render-doctor.git render-doctor     # or use the folder you already have
 cd render-doctor
 npm run setup                               # the engine's two packages (playwright-core, source-map-js) and the demo app
 ```

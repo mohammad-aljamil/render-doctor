@@ -35,7 +35,7 @@ writing performant code.
 |---|---|---|
 | Portable core first, Claude Code layer second | ✅ | `skills/fix-rerenders/` works without the plugin. Hooks, the subagent and evals are additions |
 | `name` matches the folder; description ≤ 1024 characters and says what and when | ✅ | `SKILL.md` frontmatter; `claude plugin validate --strict` passes |
-| Body under 500 lines; details in one-level `references/` | ✅ | fix-rerenders SKILL.md has 165 lines and three references; write-fast-react has 115 lines and one |
+| Body under 500 lines; details in one-level `references/` | ✅ | fix-rerenders SKILL.md has 324 lines and three references; write-fast-react has 115 lines and one |
 | Gerund skill name (`fixing-react-performance`) | ◐ | `fix-rerenders`, one skill for measuring and fixing (ADR-2); the second skill, for writing code, has a gerund name (`write-fast-react`, ADR-14) |
 | Scripts print small JSON; no custom MCP server | ✅ | Every script writes full results to a file and prints a short summary |
 | Scripts under `skills/<name>/scripts/`, not `bin/` | ✅ | |

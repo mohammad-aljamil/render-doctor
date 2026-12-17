@@ -30,7 +30,7 @@ runs in development mode (render timings need a dev or `react-dom/profiling`
 build; a production build gives render counts and causes only).
 
 ```bash
-git clone <this-repo-url> render-doctor && cd render-doctor
+git clone https://github.com/mohammad19974/render-doctor.git render-doctor && cd render-doctor
 npm run setup   # installs the engine's packages (playwright-core, source-map-js) and the demo app
 ```
 

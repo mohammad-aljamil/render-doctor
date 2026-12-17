@@ -4,7 +4,7 @@ description: Finds and fixes React performance problems using real runtime measu
 license: MIT
 compatibility: Node 20+, Google Chrome or Chromium, a React 17–19 app runnable in development mode.
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # React performance fix (measure → diagnose → fix → prove)
@@ -34,7 +34,9 @@ node "$SCRIPTS/session.mjs" start                   # creates .react-perf/, .rea
 Read the `!` notes it prints (monorepo workspaces → re-run with `--cwd <app-workspace>`, running
 local servers, old React versions, uncommitted files). Note the project's `typecheck` / `lint` /
 `test` scripts: you must run them after each edit. `.react-perf/.gitignore` is created automatically
-so reports, traces and auth state stay untracked in git.
+so reports, traces and auth state stay untracked in git. Started in a sub-folder of a git repository,
+`session.mjs start` also leaves `.react-perf/ACTIVE-APP` at the repository root, which the hooks follow
+when Claude works from the root; `end` removes it.
 
 The app must run in **development mode** (render timings need a dev or `react-dom/profiling` build).
 If `detect-env`'s dev URL (or a reported running local server) already responds (`curl -sf <url>`),
@@ -106,7 +108,9 @@ node "$SCRIPTS/measure.mjs" --url http://localhost:5173 --scenario .react-perf/s
 - **The app calls a backend?** Add `--record-har .react-perf/api.har` to this first measurement, and
   `--har .react-perf/api.har` to every later one. The fetch/XHR responses are recorded once and replayed
   in every run, so backend latency and changing data stop adding noise (code is never replayed).
-  Read the warning about requests that still went to the live backend.
+  Read the warning about requests that still went to the live backend. The HAR holds the API
+  responses (user data, tokens in response bodies): keep it in `.react-perf/` (written mode 0600,
+  request bodies stored only as a SHA-256), and commit one only when it was recorded against test data.
 - **Running from a monorepo root?** Pass `--app-dir <app folder>` (or run from the app folder).
 - `--runs 5` (minimum 4) so the gate can reach significance. `--cpu 4` emulates a mid-range laptop.
   `measure.mjs` prints per-run and total elapsed time so you can plan your re-run budget.
@@ -264,6 +268,11 @@ the differences stay in `verdict.json`, and you must list them in your report (t
 them to the user as well). `Visible-behavior check skipped` (a report from an older version) means
 nothing checked it: verify the changed UI yourself.
 
+More renders than before are a regression unless the avoidable renders (`avoidableRenders`) did not
+rise and the rise is made of renders judged needed (`judgedRenders`, inside the journey). A feature
+that adds needed renders reads `+ … more, all needed` and is `NO-CHANGE`, or `REGRESSED` only if
+React render time rose 10% or more.
+
 The `Evidence:` line says what the verdict rests on, strongest first:
 - **render count**: exact per run; on a quiet scenario the same in every run. Most re-render fixes are proven this way.
 - **React render time**: needs a 10% change, beyond what the components that rendered exactly as
@@ -306,7 +315,9 @@ findings you chose not to fix. Then run `node "$SCRIPTS/session.mjs" end` to cle
 
 - Same scenario, same `--cpu`, same build mode, same API data (both sides with the same `--har` file, or
   both live) for before and after — compare.mjs enforces it.
-- Never claim an improvement without a `compare.mjs` verdict measured after your last edit.
+- Never claim an improvement without a `compare.mjs` verdict measured after your last edit. The Stop
+  hook also hashes the project's source files (`codeState` in the reports): a change made through the
+  shell, a formatter or git, which no edit hook sees, voids the proof as well.
 - Never pass `--allow-behavior-change` to get past a `BEHAVIOR-CHANGED` verdict you did not intend:
   it is for a visible change the user wants, and it is reported to them.
 - Never measure while other heavy processes run (tests, builds); it adds noise. Measure before and

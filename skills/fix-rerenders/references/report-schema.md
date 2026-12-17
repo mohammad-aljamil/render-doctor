@@ -18,6 +18,11 @@ All paths default to `.react-perf/`. Every number is per run (median over runs u
   (median), sent to the live backend (the worst run) and in how many runs. compare.mjs warns when a
   side has live requests or the two sides differ in `replayed`. compare.mjs refuses a verdict when the two reports differ in `config.har.hash`.
   `config.appDir`: the app's folder relative to the monorepo root (`--app-dir`, or detected).
+- `codeState`: `{ hash, files }` — a fingerprint of the project's source files as they were in the
+  working tree before the first run (taken by `lib/code-state.mjs`): a hash of git's blob ids of the
+  files, staged or not, untracked ones included, ignored ones excluded, computed through a temporary
+  index so the user's index is untouched. Tests, specs, stories, `__tests__`, `__mocks__`, lockfiles
+  and `.react-perf/` are not source. `null` outside a git repository.
 - `served`: `{ v, hash, code, rest, resources, payloads, unread }` — fingerprint of what the browser
   received during the warm-up run (`v: 2`; older reports have only `{ hash, resources, unread }`).
   `code` hashes the app's own scripts and stylesheets; `rest` hashes documents, server-rendered
@@ -47,10 +52,13 @@ All paths default to `.react-perf/`. Every number is per run (median over runs u
   - `reactSelfMs` — sum of component self render time (dev/profiling builds only).
   - `loafCount`, `loafBlockingMs` — Long Animation Frames and their blocking time.
   - `longTaskMs`, `scriptMs`, `layoutMs`, `taskMs`, `heapMB` — Chrome CDP Performance metrics.
-  - `renderScore`, `avoidableRenders` — the render score and the avoidable interaction renders of
-    each run on its own (same definition as `renderReport`). Not gated: their spread is the noise a
-    score difference has to beat; measure.mjs warns from a 5-point spread, compare.mjs judges the
-    score difference against it.
+  - `renderScore`, `avoidableRenders`, `judgedRenders` — the render score, the avoidable interaction
+    renders and the judged ones (needed plus avoidable: the journey's renders whose cause could be
+    judged, so not `children`, `unknown-props` or `unknown-context`) of each run on its own (same
+    definition as `renderReport`). The score is not gated: its spread is the noise a score difference
+    has to beat; measure.mjs warns from a 5-point spread, compare.mjs judges the score difference
+    against it. `avoidableRenders` and `judgedRenders` decide whether a rise in render counts is a
+    regression (see verdict.json). `judgedRenders` is recorded from the version after 1.5.0.
   - `collectorOverheadMs` — time spent by the collector itself inside React's commits. It is part of
     `scriptMs`, `inpMs` and the LoAF metrics (not of React render time or render counts) and grows
     with the number of renders, so those three shrink a little more than the app's own work when a
@@ -200,8 +208,22 @@ judges `interactionRenders`); null when a report has no `byStep`. `change`: `{ d
 difference is under 3 points, inside the run-to-run spread, or not significant.
 
 `{ verdict: improved | no-change | regressed | inconclusive | behavior-changed | invalid, perfVerdict,
-mismatches[], broken[], warnings[], behavior, metrics[]: { metric, before, after, deltaPct, shift,
-cliffsDelta, p, status }, collectorOverheadMs: { before, after }, steps[], components[] }`.
+mismatches[], broken[], warnings[], behavior, codeState, metrics[]: { metric, before, after, deltaPct,
+shift, cliffsDelta, p, status, needed? }, collectorOverheadMs: { before, after }, steps[], components[] }`.
+
+- `codeState`: the after report's `codeState` (`{ hash, files }` or null). The Stop hook hashes the
+  code again at the end of the session; a different hash means the code changed after the measurement
+  (a shell edit, a formatter, git) and the verdict no longer covers it.
+- `avoidableRenders` is a judged metric (a counted one, like the render counts): the avoidable renders
+  of the journey steps per run (the render report's `parent`, unstable props or context, equal state
+  and remount buckets). A rise in `interactionRenders` or `renders` is excused (the row carries
+  `needed: true`, shown as `+ … more, all needed`, with a warning: a feature adds the renders that
+  show it) only when `avoidableRenders` did not rise at all (after ≤ before), `judgedRenders` rose
+  with the count (a rise of renders that could not be judged is not excused), each rise within
+  max(1, `--min-effect` % of the count), and, for `renders`, the rise is also inside the journey. Any
+  other rise is a regression. React render time is judged on its own, so needed renders that cost 10%
+  or more React time are still `regressed`. A report without `judgedRenders` (1.5.0) or
+  `avoidableRenders` is judged by the count alone.
 
 - `behavior`: `{ status (same | changed | skipped), allowed, reason?, steps, checkedSteps, samples:
   { before, after }, differences[]: { step, kind (style | text | removed | added | control | url |

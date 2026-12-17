@@ -6,9 +6,15 @@ measured cause, then prove it with `compare.mjs`.
 **What "equal value" means in a finding.** A value is called equal only when all of it could be read
 and it matches what the previous value held *when it rendered* (not what that object holds now: code
 that mutates an object and then stores a copy made a real change, and is not reported). A value whose
-content cannot be read is `unknown`, never "equal": a class instance, an object of getters or
-non-enumerable keys (a react-hook-form `formState`), more than 50 keys or 3 levels, a function that
-may run during render. Such renders are in the render report's `unknown-props` / `unknown-context`
+content cannot be read is `unknown`, never "equal": an object of getters or non-enumerable keys (a
+react-hook-form `formState`, a MobX observable), a function that may run during render. A class
+instance or an object beyond 50 keys or 3 levels is compared by identity plus a cheap fingerprint
+(key count, its first 50 own values, array length, Set or Map size): the same object whose fingerprint
+moved was mutated in place, which is a change, and one whose fingerprint did not is equal as far as
+it can be seen. What a fingerprint cannot see stays "equal" if the object is the same: a value past
+its first 50 entries, a typed array's contents, a change one level below it, `#private` fields, and
+keys added in place to an object of more than 1000 keys. Order is content: a Set, Map or object with the same entries in another order is a
+change. Such renders are in the render report's `unknown-props` / `unknown-context`
 rows ("Not judged"), outside the score, with the prop names: read the code before changing anything
 there, and do not treat them as waste.
 
@@ -61,6 +67,12 @@ const onSelect = useCallback((id) => setSelected(id), []);
 - It is the value of a `useCallback`/`useMemo` (in the owner, or further up when it is passed down):
   its dependencies decide. One that really changed makes it a real prop change — the memo works, nothing
   to fix. Dependencies that are new references with equal values make it unstable: fix that dependency (F15).
+- Its origin cannot be told, so it is `unknown`, not a finding: there is no owner chain (a production
+  build, an element a Server Component made), the component is compiled by React Compiler, or the owner
+  took the function from a context value, a state, reducer or store hook, or a ref. A `useMemo` that
+  returns an object holding the function (`useMemo(() => ({ handlers }), [...])`) is followed to its
+  dependencies like a `useCallback`, unless it lists the function among them
+  (`useMemo(() => ({ onSave }), [onSave])` uses it; it was made before).
 - It is created during render (inline arrow, function declared in the component): it counts as
   unstable when its name says React or the DOM calls it later (`onX`, `handleX`, `setX`, `ref`,
   `action`, `…Handler`, `…Callback`), because such a function cannot change what is rendered. Any
@@ -213,7 +225,11 @@ owner, or the instance had survived a render of its owner (a key from `Math.rand
 everything mounted under such a reset is left out with it (`keyedResetsPerRun`). If a finding still
 points at a key that changes on purpose (one computed from an object field, for example), leave it.
 A remount is only counted when React unmounted an instance with the same data in the same commit, so
-a new list item whose data equals a sibling's is not one.
+a new list item whose data equals a sibling's is not one. Nor is an item moved to another parent
+(a kanban card dragged to another column): React cannot move an instance between parents, so it
+remounts it, but the key is unchanged and the old parent is still mounted, which is not a key to fix.
+A wrapper that appeared around an item (`hl ? <Highlight key={id}><Row/></Highlight> : <Row key={id}/>`)
+is a new parent, created in the same commit: that remount is counted.
 
 ## F13 — Component defined inside another component
 **Evidence:** `component-defined-in-render`: one call site produced many different function identities
