@@ -36,7 +36,8 @@ test('Stop: no active session -> allows stopping silently', () => {
 
 test('Stop: stop_hook_active -> never blocks twice in a row and clears ACTIVE', () => {
   const { cwd, d } = session({ before: false, after: false, verdict: null });
-  const r = hook('require-verdict.mjs', { cwd, stop_hook_active: true });
+  assert.equal(hook('require-verdict.mjs', { cwd, session_id: 's1' }).out.decision, 'block');
+  const r = hook('require-verdict.mjs', { cwd, session_id: 's1', stop_hook_active: true });
   assert.equal(r.out.decision, undefined);
   assert.match(r.out.systemMessage, /without a fresh IMPROVED verdict/);
   assert.equal(existsSync(join(d, 'ACTIVE')), false, 'stopped session must not leave ACTIVE stuck on disk');

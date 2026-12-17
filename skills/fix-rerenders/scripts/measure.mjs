@@ -27,6 +27,7 @@ import { hashScenario } from './lib/scenario-hash.mjs';
 import { waitUntilReady, readyTimeouts } from './lib/ready.mjs';
 import { behaviorRecorder, BEHAVIOR_VERSION, MIN_SAMPLES } from './lib/behavior.mjs';
 import { makeCheck } from './lib/check.mjs';
+import { codeState } from './lib/code-state.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -685,6 +686,9 @@ let profileRun = null, profileError = null, traceError = null;
 // What the user sees at the end of every step, from the runs that are not measured.
 const behaviorSamples = [];
 let servedCode = null; // null without a warm-up run (--warmup 0): compare.mjs then skips the same-code check
+// The source code this measurement ran, taken before the first run: an edit made while it runs
+// makes it stale (lib/code-state.mjs; the Stop hook compares it with the code at the end).
+const measuredCode = codeState(args.appDir ? resolve(args.appDir) : process.cwd());
 try {
   // The last warm-up run is fingerprinted: it is the one closest to the measured runs, so a
   // rebuild that lands during the warm-up is less likely to leave an old fingerprint.
@@ -1073,6 +1077,8 @@ const report = {
   environment: { chrome: chromeVersion, headless: !args.headed, node: process.version, os: `${platform()} ${release()}`, cpu: cpus()[0]?.model || null },
   react: { version: first.reactVersion, buildType },
   served: servedCode,
+  // The source files this measurement ran (null outside git): lib/code-state.mjs.
+  codeState: measuredCode,
   network: replay ? { replayed: median(runs.map((r) => r.api?.served || 0)), live: Math.max(...runs.map((r) => r.api?.missed || 0)), liveRuns: runs.filter((r) => r.api?.missed > 0).length } : null,
   warnings, pageErrors: errs, metrics,
   components,
@@ -1116,6 +1122,7 @@ console.log([
   `  (of which collector overhead ${metrics.collectorOverheadMs.median} ms/run: inside scriptMs, inpMs and LoAF, not in React render time or counts)`,
   ...(rr ? [`Render score: ${scoreLine(rr)} — ${rr.avoidable} of ${rr.renders} ${rr.scope === 'load' ? 'page-load' : 'interaction'} renders/run were avoidable (causes and components: diagnose.mjs)`] : []),
   ...(harInfo ? [`API: ${report.network.replayed} response(s)/run replayed from ${args.har || args.recordHar}${harInfo.recorded ? ' (recorded in the warm-up run; use --har with this file for the next measurements)' : ''}${report.network.live ? `, up to ${report.network.live} went to the live backend` : ''}`] : []),
+  ...(measuredCode ? [] : ['Source fingerprint: none (not a git repository, or git took over 10 s), so the Stop hook can only see edits made with the edit tools, not ones made through the shell.']),
   ...(appDir && appBase !== process.cwd() ? [`App folder: ${appDir} (chosen by: ${appHow}; locations starting with src/ are inside it)`]
     // Not the app's folder and no single app found below: say so instead of looking in the wrong place.
     : !args.appDir && !existsSync(join(process.cwd(), 'src')) ? ['App folder: not found from this directory (no src/ here, and no single app below it). Run from the app folder or pass --app-dir so components without a location can be looked up in its src/.'] : []),
